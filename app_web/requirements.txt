@@ -1,0 +1,17 @@
+# PyTorch con CUDA ya viene en Kaggle y Colab; en local instálalo antes desde pytorch.org
+torch
+diffusers>=0.30
+transformers
+accelerate
+insightface>=0.7.3
+onnxruntime
+opencv-python
+numpy
+pillow
+gradio>=4
+torchmetrics
+torch-fidelity
+pandas
+tabulate
+matplotlib
+mediapipe  # solo para el método de Dani (anonimizador/dani.py)
