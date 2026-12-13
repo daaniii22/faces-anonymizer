@@ -82,12 +82,23 @@ class Engine:
                 gen = DiffusionFaceGenerator(s.inpaint_model, s.controlnet_model,
                                              s.device, s.dtype, s.local_only,
                                              s.cache_dir and str(Path(s.cache_dir).expanduser()))
+            if not s.dummy and s.warmup:
+                self._warmup(gen)
             self.anonymizer = Anonymizer(gen, tools)
         except Exception as e:  # Se muestra en /api/health
             self.load_error = f"{type(e).__name__}: {e}"
             raise
         finally:
             self.loading = False
+
+    def _warmup(self, gen):
+        """Genera una vez en vacio: en MPS la primera llamada compila los kernels y tarda minutos"""
+        size = self.cfg.size
+        blank = np.full((size, size, 3), 128, np.uint8)
+        mask = np.zeros((size, size), np.uint8)
+        mask[size // 4: 3 * size // 4, size // 4: 3 * size // 4] = 255
+        cfg = replace(self.cfg, steps=2)
+        gen.generate(blank, mask, np.zeros_like(blank), "a face", "", cfg, n=1, seed=0)
 
     def status(self):
         gen = self.anonymizer.gen if self.anonymizer else None
