@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     # Checkpoints: carpeta de diffusers, fichero .safetensors/.ckpt o id de Hugging Face
     inpaint_model: str = "stable-diffusion-v1-5/stable-diffusion-inpainting"
     controlnet_model: str = "lllyasviel/control_v11p_sd15_openpose"
+    # Donde se guardan los pesos descargados de Hugging Face (vacio = ~/.cache/huggingface)
+    cache_dir: str | None = None
     # Carpeta que contiene models/buffalo_l de InsightFace
     insightface_root: str = "~/.insightface"
     # No descargar nada de Internet: solo ficheros locales

@@ -3,6 +3,7 @@ import io
 import threading
 import time
 import uuid
+from pathlib import Path
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -79,7 +80,8 @@ class Engine:
             else:
                 from .core.generator import DiffusionFaceGenerator
                 gen = DiffusionFaceGenerator(s.inpaint_model, s.controlnet_model,
-                                             s.device, s.dtype, s.local_only)
+                                             s.device, s.dtype, s.local_only,
+                                             s.cache_dir and str(Path(s.cache_dir).expanduser()))
             self.anonymizer = Anonymizer(gen, tools)
         except Exception as e:  # Se muestra en /api/health
             self.load_error = f"{type(e).__name__}: {e}"
