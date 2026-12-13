@@ -97,7 +97,10 @@ class Engine:
                 self._warmup(gen)
             self.anonymizer = Anonymizer(gen, tools)
             if s.model1_preload:
-                self.get_model1()
+                try:
+                    self.get_model1()
+                except Exception:
+                    pass  # El Modelo 2 sigue disponible; el error sale en /api/health como model1
         except Exception as e:  # Se muestra en /api/health
             self.load_error = f"{type(e).__name__}: {e}"
             raise

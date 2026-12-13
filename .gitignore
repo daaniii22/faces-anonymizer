@@ -242,3 +242,8 @@ reporte/*.ist
 reporte/*.acn
 reporte/*.acr
 reporte/*.alg
+
+
+checkpoints/
+
+.DS_Store

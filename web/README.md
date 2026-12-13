@@ -32,6 +32,20 @@ web/
 
 Para probar solo la interfaz sin cargar Stable Diffusion: `ANON_DUMMY=true uv run anon-api` (detecta caras de verdad con InsightFace pero sustituye la generación por un emborronado).
 
+## **Backend en Colab (GPU)**
+
+En un Mac con 8 GB cada cara tarda minutos. Para la demo, el backend puede correr en una T4 de Colab y el frontend seguir en local:
+
+1. Abre `web/colab_backend.ipynb` en Colab con GPU y ejecútalo entero. Clona la rama indicada en `BRANCH` (tiene que estar subida a GitHub) o usa un zip de `web/backend` en Drive. Al final imprime una URL `https://….trycloudflare.com`.
+2. En tu ordenador:
+   ```bash
+   cd web/frontend
+   BACKEND_URL=https://….trycloudflare.com npm run dev
+   ```
+3. Abre `http://localhost:3000`; la pastilla debe decir **Listo · CUDA**.
+
+`BACKEND_URL` se lee al arrancar `npm run dev` (con `npm run build` se fija al compilar). Si Colab se desconecta, la URL del túnel cambia y hay que reiniciar el frontend con la nueva.
+
 ## **Checkpoints**
 
 En `backend/.env`:
