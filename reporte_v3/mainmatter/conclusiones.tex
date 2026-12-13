@@ -1,0 +1,14 @@
+
+\subsection{Conclusiones y limitaciones}
+La GAN cumplió el criterio de validez en los 200 retratos y obtuvo el menor NME. Con 19 milisegundos por rostro, constituye la opción más rápida para editar numerosas caras. La resolución de \(128\times128\) limita el detalle al ampliarlas y su carácter determinista impide generar alternativas con la misma entrada.
+
+Con el KID del recorte completo, Difusión 1 obtuvo el menor valor, aunque medido solo sobre la cara Difusión 2 resulta claramente más realista (apartado de la segunda fase). La concordancia de edad alcanzó el 94\,\% en Difusión 2, frente al 80\,\% en la GAN y el 71\,\% en Difusión 1. Difusión 2 permite corregir la edad estimada, generar alternativas ante una similitud excesiva y ajustar el color al entorno. Estas funciones tienen un coste de 27,15 segundos por rostro. Las diferencias de encuadre, máscara y muestra impiden atribuir los resultados únicamente a la arquitectura.
+
+En Difusión 2, cuatro de las cien salidas incumplieron el umbral. El filtro precede al ajuste de color y puede devolver una candidata no válida al agotar los intentos. Se propone verificar el resultado tras la composición final y ofrecer la ocultación convencional si persiste el exceso de similitud.
+
+La segunda fase muestra que el cumplimiento del umbral depende del reconocedor y del umbral elegidos. Con FaceNet y un umbral calibrado, Difusión 1 mantiene el 91\,\% de sustituciones válidas y Difusión 2 el 75\,\%, aunque Difusión 2 genera caras mucho más realistas. Ningún modelo se acerca al azar en reidentificación, por lo que la sustitución no debe presentarse como una garantía de anonimato. De esta fase se extraen tres pautas: auditar con redes que el sistema no usa para decidir, calibrar los umbrales con datos y acompañar cada comparación de su intervalo de confianza.
+
+La identificación sigue siendo posible además por el contexto, y una tolerancia de 12 años no permite verificar que se preserve la condición de menor. Queda pendiente evaluar la GAN con el mismo protocolo, sustituir el filtro de candidatas por una guía negativa de identidad durante el muestreo y obtener valoraciones humanas de la expresión, la iluminación y la naturalidad.
+
+\subsection{Código y reproducibilidad}
+El repositorio \href{https://github.com/daaniii22/faces-anonymizer}{\textit{Faces Anonymizer}} contiene las implementaciones. La segunda fase de evaluación está en \texttt{diffusion\_v2/evaluation\_independent.ipynb}.

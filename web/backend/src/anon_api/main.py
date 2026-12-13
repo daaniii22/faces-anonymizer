@@ -5,7 +5,6 @@ from typing import Literal
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -31,12 +30,8 @@ def _safe_load():
         pass
 
 
+# Sin CORS: el navegador solo habla con Next, que reenvia /api/* a este servidor
 app = FastAPI(title="Anonimizador de caras", version="1.0", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
-    allow_methods=["*"], allow_headers=["*"],
-)
 
 
 # Esquemas

@@ -29,7 +29,6 @@ class Settings(BaseSettings):
     steps: int = 30            # Pasos del muestreador (bajar a 20 acelera en Mac)
     max_side: int = 2048       # Lado maximo de la foto subida
     max_sessions: int = 20     # Fotos que se guardan en memoria
-    cors_origins: str = "http://localhost:3000"
 
 
 settings = Settings()

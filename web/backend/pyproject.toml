@@ -1,7 +1,7 @@
 [project]
 name = "anon-api"
 version = "1.0.0"
-description = "API FastAPI del anonimizador selectivo de caras (Modelo 2)"
+description = "API FastAPI del anonimizador selectivo de caras (Modelos 1 y 2)"
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "fastapi>=0.115",

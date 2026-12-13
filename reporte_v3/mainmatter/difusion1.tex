@@ -1,0 +1,32 @@
+\markboth{Difusión 1}{}
+\subsection{Difusión 1. Mezcla en el espacio latente}
+Para una misma entrada, la GAN entrenada produce una única salida y su resolución de \(128\times128\) píxeles limita el detalle al ampliarla. El primer cuaderno de difusión explora una alternativa que permite variar la semilla y trabajar con recortes de \(512\times512\) píxeles. Utiliza los pesos de Stable Diffusion 1.5 y ControlNet sin actualizarlos. Por tanto, en esta fase se seleccionan parámetros de inferencia.
+
+\textbf{Preparación del rostro.} A partir de la detección se amplía el encuadre por un factor de 1,9 para incluir el pelo, el cuello y parte del fondo. MediaPipe proporciona el contorno del rostro y la posición de los rasgos. Se dilata el óvalo facial y se suaviza el borde con un filtro gaussiano. Si la malla no está disponible, se utiliza una máscara elíptica.
+
+\textbf{Condicionamiento.} El codificador de texto CLIP representa una descripción que combina el grupo de edad y el sexo estimados con la luminosidad y el tono predominante del recorte. ControlNet recibe una representación gráfica de la malla e incorpora información sobre la posición de los ojos, la nariz y la boca en la U-Net. De este modo, el texto orienta la apariencia general y la malla fija referencias espaciales para situar las facciones.
+
+\textbf{Muestreo y mezcla.} El codificador del autoencoder variacional (VAE) comprime el recorte en un tensor de \(4\times64\times64\). Con intensidad 1, la generación comienza a partir de ruido. En cada paso, la U-Net estima el ruido y el muestreador DDIM~\cite{ddim} calcula una propuesta \(z^{\mathrm{gen}}_{t-1}\). En paralelo se añade al latente original el ruido correspondiente al mismo instante para obtener \(z^{\mathrm{ext}}_{t-1}\). La máscara suave \(M\), reducida a \(64\times64\), combina ambas regiones mediante
+\[
+ z_{t-1}=M\odot z^{\mathrm{gen}}_{t-1}+(1-M)\odot z^{\mathrm{ext}}_{t-1}.
+\]
+El símbolo \(\odot\) indica un producto elemento a elemento. En el interior, \(M\) se aproxima a uno y prevalece la propuesta. Fuera del rostro se recupera el entorno en cada iteración. Al terminar, el VAE decodifica el latente y la máscara suaviza la unión con la fotografía original.
+
+\medskip
+\begin{minipage}{\linewidth}\centering
+\newcommand{\paso}[3]{\begin{minipage}[t]{.158\linewidth}\centering
+\includegraphics[viewport=#1 330.48 #2 478.8,clip,width=\linewidth]{figures/pasos.png}\par
+\small\bfseries #3\end{minipage}}
+\paso{20.88}{169.2}{Original}\hfill
+\paso{185.76}{334.08}{Malla}\hfill
+\paso{350.64}{498.96}{Paso 6}\hfill
+\paso{516.24}{664.56}{Paso 15}\hfill
+\paso{681.12}{829.44}{Paso 22}\hfill
+\paso{846.72}{995.04}{Paso 30}
+\captionof{figure}{Estimaciones intermedias de la imagen sin ruido en el retrato de validación \texttt{eval\_0153}. La guía mantiene la posición de la boca, aunque la generación introduce barba y bigote.}\label{fig:ddim}
+\end{minipage}
+
+\medskip
+\textbf{Elección de la configuración.} En los 50 retratos de validación se ensayaron seis configuraciones. Con intensidad 1 y peso de ControlNet de 0,65, el error geométrico normalizado (NME) fue de 0,0519, 0,0502 y 0,0534 con 15, 30 y 45 pasos. Pasar de 30 a 45 elevó el tiempo de 7,89 a 11,41 segundos sin reducir el error. Con 30 pasos, peso de 0,95 y guía textual de 7,5 se obtuvieron 50 sustituciones válidas y un NME de 0,0450. Se eligió esta configuración para la prueba.
+
+La elección combina la proporción de sustituciones válidas y la tasa de detección con una penalización por el NME relativo al mayor error de las seis configuraciones. Por ejemplo, con intensidad 0,75 y peso de 0,65 se obtuvo un NME algo menor (0,0443), pero la similitud media subió de 0,088 a 0,153 y una sustitución dejó de cumplir el criterio. Una vez elegida la configuración, el sistema conserva cada salida y mide su parecido al final.

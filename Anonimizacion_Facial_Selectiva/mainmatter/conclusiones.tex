@@ -1,0 +1,12 @@
+
+\subsection{Conclusiones y limitaciones}
+La GAN cumplió el criterio de validez en los 200 retratos y obtuvo el menor NME. Con 19 milisegundos por rostro, constituye la opción más rápida para editar numerosas caras. La resolución de \(128\times128\) limita el detalle al ampliarlas y su carácter determinista impide generar alternativas con la misma entrada.
+
+Difusión 1 obtuvo el menor KID. La concordancia de edad alcanzó el 94\,\% en Difusión 2, frente al 80\,\% en la GAN y el 71\,\% en Difusión 1. La aplicación incorpora Difusión 2 porque permite corregir la edad estimada, generar alternativas ante una similitud excesiva y ajustar el color al entorno. Estas funciones tienen un coste de 27,15 segundos por rostro. Las diferencias de encuadre, máscara y muestra impiden atribuir los resultados únicamente a la arquitectura.
+
+En Difusión 2, cuatro de las cien salidas incumplieron el umbral. El filtro precede al ajuste de color y puede devolver una candidata no válida al agotar los intentos. Se propone verificar el resultado tras la composición final y ofrecer la ocultación convencional si persiste el exceso de similitud.
+
+El cumplimiento del umbral no excluye la identificación por otro reconocedor o por el contexto. Una tolerancia de 12 años tampoco permite verificar que se preserve la condición de menor. Una evaluación posterior debería emplear recortes idénticos, un reconocedor independiente y valoraciones humanas de la expresión, la iluminación y la naturalidad.
+
+\subsection{Código y reproducibilidad}
+El repositorio \href{https://github.com/daaniii22/faces-anonymizer}{\textit{Faces Anonymizer}} contiene las implementaciones.
