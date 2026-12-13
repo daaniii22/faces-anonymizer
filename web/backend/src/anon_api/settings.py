@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     controlnet_model: str = "lllyasviel/control_v11p_sd15_openpose"
     # Donde se guardan los pesos descargados de Hugging Face (vacio = ~/.cache/huggingface)
     cache_dir: str | None = None
+    # Modelo 1 (Blended Latent): UNet de SD 1.5 base + ControlNet MediaPipe Face.
+    # Se carga la primera vez que se pide (CLIP y VAE se comparten con el Modelo 2)
+    model1_sd_model: str = "stable-diffusion-v1-5/stable-diffusion-v1-5"
+    model1_controlnet: str = "CrucibleAI/ControlNetMediaPipeFace"
+    model1_controlnet_subfolder: str = "diffusion_sd15"
+    model1_preload: bool = False  # True: lo carga al arrancar en vez de en la primera peticion
     # Carpeta que contiene models/buffalo_l de InsightFace
     insightface_root: str = "~/.insightface"
     # No descargar nada de Internet: solo ficheros locales

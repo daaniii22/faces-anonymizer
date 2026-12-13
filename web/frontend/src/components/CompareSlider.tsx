@@ -8,11 +8,15 @@ export function CompareSlider({
   after,
   width,
   height,
+  beforeLabel = "Original",
+  afterLabel = "Anonimizada",
 }: {
   before: string;
   after: string;
   width: number;
   height: number;
+  beforeLabel?: string;
+  afterLabel?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState(50);
@@ -39,11 +43,11 @@ export function CompareSlider({
       onPointerCancel={() => (dragging.current = false)}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={after} alt="Resultado anonimizado" width={width} height={height} className="block h-auto w-full" draggable={false} />
+      <img src={after} alt={afterLabel} width={width} height={height} className="block h-auto w-full" draggable={false} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={before}
-        alt="Foto original"
+        alt={beforeLabel}
         width={width}
         height={height}
         draggable={false}
@@ -51,10 +55,10 @@ export function CompareSlider({
         style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
       />
       <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
-        Original
+        {beforeLabel}
       </span>
       <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
-        Anonimizada
+        {afterLabel}
       </span>
       <div className="pointer-events-none absolute inset-y-0" style={{ left: `${pos}%` }}>
         <div className="absolute inset-y-0 -left-px w-0.5 bg-white shadow-[0_0_8px_rgb(0_0_0/0.3)]" />

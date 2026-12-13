@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api, type Detection, type Job, type Method } from "@/api/client";
+import { api, GENERATIVE, MODEL_NAMES, type Detection, type Job, type Method, type Variant } from "@/api/client";
 import { CompareSlider } from "@/components/CompareSlider";
 import { Dropzone } from "@/components/Dropzone";
 import { FaceList, FaceOverlay, Segmented, Switch, type FaceChoice } from "@/components/FacePicker";
@@ -13,12 +13,23 @@ import { StatusPill, useHealth } from "@/components/StatusPill";
 
 type Step = "upload" | "pick" | "result";
 
-const METHODS: { value: Method; label: string }[] = [
-  { value: "generativo", label: "Sintéticas" },
+const MODELS: { value: Method; label: string }[] = [
+  { value: "modelo1", label: "Modelo 1" },
+  { value: "generativo", label: "Modelo 2" },
+  { value: "comparar", label: "Comparar" },
+];
+
+const CLASSIC: { value: Method; label: string }[] = [
   { value: "emborronado", label: "Blur" },
   { value: "pixelado", label: "Pixelado" },
   { value: "emoji", label: "Emoji" },
 ];
+
+const METHOD_HINT: Partial<Record<Method, string>> = {
+  modelo1: "Blended Latent Diffusion: bucle DDIM propio que mezcla en cada paso la cara nueva con el fondo original.",
+  generativo: "SD Inpainting con OpenPose, filtro ArcFace (regenera si se parece demasiado) y ajuste de color.",
+  comparar: "Pasa las mismas caras por los dos modelos con la misma semilla y compara el resultado.",
+};
 
 const STEPS: { id: Step; label: string }[] = [
   { id: "upload", label: "Subir" },
@@ -40,6 +51,7 @@ export default function Home() {
   const poll = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const ready = !!health?.ready && !offline;
+  const generative = GENERATIVE.includes(method);
   const selectedCount = choices.filter((c) => c.selected).length;
   const src = detection ? api.sessionImage(detection.session_id) : "";
 
@@ -175,7 +187,7 @@ export default function Home() {
                     <h2 className="text-sm font-semibold">
                       Caras <span className="text-muted tabular-nums">· {selectedCount} de {detection.faces.length} se ocultarán</span>
                     </h2>
-                    <div className="max-h-[46vh] overflow-y-auto pr-1">
+                    <div className="max-h-[38vh] overflow-y-auto pr-1">
                       <FaceList
                         detection={detection}
                         src={src}
@@ -183,18 +195,29 @@ export default function Home() {
                         onChange={(i, patch) => setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)))}
                         hovered={hovered}
                         onHover={setHovered}
-                        showAttributes={method === "generativo"}
+                        showAttributes={generative}
                       />
                     </div>
                   </section>
 
                   <section className="space-y-3">
                     <h2 className="text-sm font-semibold">Cómo ocultarlas</h2>
-                    <Segmented value={method} onChange={setMethod} options={METHODS} />
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-medium text-muted">Caras sintéticas</p>
+                      <Segmented value={method} onChange={setMethod} options={MODELS} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-medium text-muted">Métodos clásicos</p>
+                      <Segmented value={method} onChange={setMethod} options={CLASSIC} />
+                    </div>
+                    {METHOD_HINT[method] && <p className="text-xs text-muted">{METHOD_HINT[method]}</p>}
+                    {(method === "modelo1" || method === "comparar") && health?.model1 === "sin cargar" && (
+                      <p className="text-xs text-warning">La primera vez que uses el Modelo 1 tardará un poco más en cargarlo.</p>
+                    )}
                     <div
                       className={clsx(
                         "flex items-center justify-between gap-3 transition-opacity duration-150",
-                        method !== "generativo" && "pointer-events-none opacity-40",
+                        !generative && "pointer-events-none opacity-40",
                       )}
                     >
                       <label className="flex items-center gap-2 text-sm">
@@ -223,7 +246,11 @@ export default function Home() {
                       onClick={() => run()}
                       className="pressable h-11 flex-1 rounded-xl bg-accent text-sm font-medium text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      {selectedCount ? `Anonimizar ${selectedCount} ${selectedCount === 1 ? "cara" : "caras"}` : "Marca al menos una cara"}
+                      {!selectedCount
+                        ? "Marca al menos una cara"
+                        : method === "comparar"
+                          ? `Comparar en ${selectedCount} ${selectedCount === 1 ? "cara" : "caras"}`
+                          : `Anonimizar ${selectedCount} ${selectedCount === 1 ? "cara" : "caras"}`}
                     </button>
                   </div>
                 </aside>
@@ -295,20 +322,52 @@ function ResultView({
 }) {
   const running = job.status === "queued" || job.status === "running";
   const progress = job.total ? job.done / job.total : 0;
+  const comparing = job.method === "comparar";
+  const generative = GENERATIVE.includes(job.method);
   const caption = useMemo(() => {
     if (job.status === "queued") return "En cola…";
     if (job.status === "running") {
-      return job.current != null ? `Generando la cara ${job.current + 1} · ${job.done} de ${job.total} listas` : "Preparando…";
+      if (job.phase === "cargando_modelo1") return "Cargando el Modelo 1…";
+      const who = comparing && job.phase ? `${MODEL_NAMES[job.phase]?.short} · ` : "";
+      return job.current != null ? `${who}cara ${job.current + 1} · ${job.done} de ${job.total} listas` : "Preparando…";
     }
     if (job.status === "error") return "Algo ha fallado";
-    return `${job.total} ${job.total === 1 ? "cara anonimizada" : "caras anonimizadas"} en ${job.elapsed.toFixed(1)} s`;
-  }, [job]);
+    const n = job.total / job.variants.length;
+    const what = comparing ? `${n} ${n === 1 ? "cara comparada" : "caras comparadas"}` : `${n} ${n === 1 ? "cara anonimizada" : "caras anonimizadas"}`;
+    return `${what} en ${job.elapsed.toFixed(1)} s`;
+  }, [job, comparing]);
+
+  // Pares que se pueden enfrentar en el deslizador
+  const pairs = useMemo(() => {
+    const name = (v: Variant) => MODEL_NAMES[v]?.short ?? "Anonimizada";
+    const orig = { src, label: "Original" };
+    const img = (v: Variant) => ({ src: api.jobImage(job.id, v), label: name(v) });
+    if (!comparing) return [{ id: "single", tab: "", before: orig, after: img(job.variants[0]) }];
+    return [
+      { id: "m1m2", tab: "Modelo 1 ↔ Modelo 2", before: img("modelo1"), after: img("generativo") },
+      { id: "o1", tab: "Original ↔ Modelo 1", before: orig, after: img("modelo1") },
+      { id: "o2", tab: "Original ↔ Modelo 2", before: orig, after: img("generativo") },
+    ];
+  }, [comparing, job.id, job.variants, src]);
+  const [pairId, setPairId] = useState(pairs[0].id);
+  const pair = pairs.find((p) => p.id === pairId) ?? pairs[0];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <div>
+      <div className="space-y-3">
+        {job.status === "done" && comparing && (
+          <Segmented value={pair.id} onChange={setPairId} options={pairs.map((p) => ({ value: p.id, label: p.tab }))} />
+        )}
         {job.status === "done" ? (
-          <CompareSlider before={src} after={api.jobImage(job.id)} width={detection.width} height={detection.height} />
+          <CompareSlider
+            key={pair.id}
+            before={pair.before.src}
+            after={pair.after.src}
+            beforeLabel={pair.before.label}
+            afterLabel={pair.after.label}
+            width={detection.width}
+            height={detection.height}
+          />
         ) : (
           <div className="card relative overflow-hidden p-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -330,8 +389,11 @@ function ResultView({
             />
           </div>
           {job.status === "error" && <p className="text-xs text-danger">{job.error}</p>}
-          {running && job.method === "generativo" && (
-            <p className="text-xs text-muted">Cada cara puede tardar desde unos segundos (GPU) hasta un par de minutos (Mac).</p>
+          {running && generative && (
+            <p className="text-xs text-muted">
+              Cada cara puede tardar desde unos segundos (GPU) hasta varios minutos (Mac).
+              {comparing && " Primero el Modelo 1 y después el Modelo 2."}
+            </p>
           )}
         </section>
 
@@ -343,19 +405,24 @@ function ResultView({
         )}
 
         {job.status === "done" && (
-          <a
-            href={api.jobImage(job.id, true)}
-            download="foto_anonimizada.png"
-            className="pressable flex h-11 items-center justify-center rounded-xl bg-accent text-sm font-medium text-white shadow-sm"
-          >
-            Descargar PNG
-          </a>
+          <div className="flex gap-2">
+            {job.variants.map((v) => (
+              <a
+                key={v}
+                href={api.jobImage(job.id, v, true)}
+                download
+                className="pressable flex h-11 flex-1 items-center justify-center rounded-xl bg-accent text-sm font-medium text-white shadow-sm"
+              >
+                {comparing ? `Descargar ${MODEL_NAMES[v].short}` : "Descargar PNG"}
+              </a>
+            ))}
+          </div>
         )}
         <div className="-mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={running} onClick={onBack} className="pressable h-11 rounded-xl px-4 text-sm font-medium text-muted hover:bg-line hover:text-foreground disabled:opacity-40">
             Volver
           </button>
-          {job.method === "generativo" && (
+          {generative && (
             <button type="button" disabled={running} onClick={onRetry} className="pressable h-11 rounded-xl px-4 text-sm font-medium text-muted hover:bg-line hover:text-foreground disabled:opacity-40">
               Otra semilla
             </button>

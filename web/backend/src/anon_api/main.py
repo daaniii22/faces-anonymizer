@@ -14,7 +14,7 @@ from .settings import settings
 
 engine = Engine(settings)
 
-Method = Literal["generativo", "emborronado", "pixelado", "emoji"]
+Method = Literal["generativo", "modelo1", "comparar", "emborronado", "pixelado", "emoji"]
 
 
 @asynccontextmanager
@@ -78,6 +78,8 @@ class JobOut(BaseModel):
     total: int
     done: int
     current: int | None
+    phase: str | None
+    variants: list[str]
     report: list[dict]
     error: str | None
     elapsed: float
@@ -92,7 +94,8 @@ def _ready():
 def _job_out(job) -> JobOut:
     end = job.finished or __import__("time").time()
     return JobOut(id=job.id, status=job.status, method=job.method, total=job.total,
-                  done=job.done, current=job.current, report=job.report, error=job.error,
+                  done=job.done, current=job.current, phase=job.phase,
+                  variants=job.variants, report=job.report, error=job.error,
                   elapsed=round(end - job.started, 1))
 
 
@@ -158,12 +161,14 @@ def get_job(jid: str):
 
 
 @app.get("/api/jobs/{jid}/image")
-def job_image(jid: str, download: bool = False):
+def job_image(jid: str, variant: str | None = None, download: bool = False):
     job = engine.jobs.get(jid)
-    if job is None or job.png is None:
+    variant = variant or (job.variants[-1] if job else None)
+    if job is None or variant not in job.outputs:
         raise HTTPException(404, "Resultado no disponible")
-    headers = {"Content-Disposition": 'attachment; filename="foto_anonimizada.png"'} if download else {}
-    return Response(job.png, media_type="image/png", headers=headers)
+    name = {"modelo1": "modelo1", "generativo": "modelo2"}.get(variant, variant)
+    headers = {"Content-Disposition": f'attachment; filename="foto_anonimizada_{name}.png"'} if download else {}
+    return Response(job.outputs[variant], media_type="image/png", headers=headers)
 
 
 def run():

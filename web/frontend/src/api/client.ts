@@ -1,7 +1,15 @@
 // Cliente de la API FastAPI (web/backend). Las rutas /api/* las reenvia Next al backend.
 
 export type Sex = "F" | "M";
-export type Method = "generativo" | "emborronado" | "pixelado" | "emoji";
+export type Method = "generativo" | "modelo1" | "comparar" | "emborronado" | "pixelado" | "emoji";
+export type Variant = "modelo1" | "generativo" | "emborronado" | "pixelado" | "emoji";
+
+export const GENERATIVE: Method[] = ["generativo", "modelo1", "comparar"];
+
+export const MODEL_NAMES: Record<string, { short: string; long: string }> = {
+  modelo1: { short: "Modelo 1", long: "Blended Latent + ControlNet MediaPipe" },
+  generativo: { short: "Modelo 2", long: "Inpainting + OpenPose + filtro ArcFace" },
+};
 
 export interface Health {
   ready: boolean;
@@ -14,6 +22,7 @@ export interface Health {
   controlnet_model: string | null;
   steps: number;
   queued: number;
+  model1: string;
 }
 
 export interface Face {
@@ -41,6 +50,8 @@ export interface FaceRequest {
 
 export interface ReportRow {
   cara: number;
+  modelo: Variant;
+  similitud_final?: number | null;
   metodo: string;
   anonima?: boolean;
   similitud?: number | null;
@@ -58,6 +69,8 @@ export interface Job {
   total: number;
   done: number;
   current: number | null;
+  phase: string | null;
+  variants: Variant[];
   report: ReportRow[];
   error: string | null;
   elapsed: number;
@@ -103,8 +116,19 @@ export const api = {
   job: (id: string) => fetch(`/api/jobs/${id}`, { cache: "no-store" }).then((r) => json<Job>(r)),
 
   sessionImage: (id: string) => `/api/sessions/${id}/image`,
-  jobImage: (id: string, download = false) => `/api/jobs/${id}/image${download ? "?download=true" : ""}`,
+  jobImage: (id: string, variant: Variant, download = false) =>
+    `/api/jobs/${id}/image?variant=${variant}${download ? "&download=true" : ""}`,
 };
+
+// Misma medida para los dos modelos: ArcFace sobre la foto final
+export const THRESHOLD = 0.3;
+export function finalSim(r: ReportRow) {
+  return r.similitud_final ?? r.similitud ?? null;
+}
+export function isAnonymous(r: ReportRow) {
+  const s = finalSim(r);
+  return s == null ? !!r.anonima : s < THRESHOLD;
+}
 
 export function describe(age: number, sex: Sex) {
   const f = sex === "F";

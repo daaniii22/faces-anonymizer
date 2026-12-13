@@ -27,7 +27,7 @@ def _photo():
     return next(p for p in sorted(PHOTOS.iterdir()) if p.suffix.lower() in (".png", ".jpg", ".jpeg"))
 
 
-@pytest.mark.parametrize("method", ["generativo", "emborronado"])
+@pytest.mark.parametrize("method", ["generativo", "modelo1", "comparar", "emborronado"])
 def test_detect_and_anonymize(client, method):
     p = _photo()
     r = client.post("/api/detect", files={"image": (p.name, p.read_bytes())})
@@ -47,9 +47,14 @@ def test_detect_and_anonymize(client, method):
             break
         time.sleep(0.2)
     assert j["status"] == "done", j["error"]
-    assert j["done"] == 1 and len(j["report"]) == 1
-    img = client.get(f"/api/jobs/{jid}/image")
-    assert img.headers["content-type"] == "image/png" and img.content[:4] == b"\x89PNG"
+    n = len(j["variants"])
+    assert j["done"] == n and len(j["report"]) == n
+    for v in j["variants"]:
+        img = client.get(f"/api/jobs/{jid}/image", params={"variant": v})
+        assert img.headers["content-type"] == "image/png" and img.content[:4] == b"\x89PNG"
+    if method == "comparar":
+        assert j["variants"] == ["modelo1", "generativo"]
+        assert all(r.get("similitud_final") is not None for r in j["report"])
 
 
 def test_unknown_session(client):

@@ -18,6 +18,7 @@ dependencies = [
     "transformers>=4.44",
     "accelerate>=0.33",
     "safetensors",
+    "mediapipe>=1.4.0",
 ]
 
 [project.scripts]
