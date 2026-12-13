@@ -1,0 +1,17 @@
+% called by main.tex
+%
+\chapter{Introducción}
+\label{ch::chapter1}
+
+La idea salió de algo bastante cotidiano. Un club, un colegio o una empresa sube una foto de grupo y en ella aparecen niños o personas que no han dado permiso para salir. La imagen de una persona identificable es un dato personal según el RGPD \cite{rgpd2016}, así que no se puede publicar tal cual, y la solución típica es poner un emoji encima o desenfocar la cara. Funciona, pero la foto queda fea y el parche llama justo la atención sobre quien se quería esconder. Además, el desenfoque protege menos de lo que parece, porque una red puede reconocer caras pixeladas bastante por encima del azar \cite{mcpherson2016defeating}.
+
+Lo que proponemos es una herramienta en tres pasos: se detectan las caras, el usuario marca cuáles quiere ocultar (y corrige la edad o el sexo si el detector se equivoca) y un modelo de difusión sustituye solo esas por caras inventadas que mantengan la postura, la expresión, la edad aproximada y la iluminación. El resto de la foto no se toca.
+
+Hay dos objetivos que tiran en sentidos contrarios. La cara nueva no debe permitir reconocer a la persona (privacidad), pero tiene que seguir siendo una cara creíble y en la misma posición (utilidad). Casi todas las decisiones del trabajo, y sobre todo la evaluación, giran alrededor de ese equilibrio.
+
+Entrenar una red de difusión como Stable Diffusion cuesta miles de horas de GPU, así que con una T4 de Colab y dos semanas no era una opción, y en un entorno profesional tampoco se haría. Por eso cargamos los pesos públicos de Stable Diffusion 1.5, ControlNet e InsightFace y pusimos el trabajo en lo que va alrededor: cómo condicionar la generación, cómo mezclarla con la foto, cómo filtrar el resultado y cómo medirlo. La fase de ajuste del enunciado es, en nuestro caso, la elección de hiperparámetros con ablaciones sobre validación. En concreto aportamos:
+
+\begin{itemize}
+    \item Dos versiones del anonimizador con difusión: una con el bucle de muestreo escrito a mano y otra con inpainting nativo, control de pose y un filtro de identidad.
+    \item Una segunda fase de evaluación con auditores independientes, que da una imagen más completa de la privacidad.
+\end{itemize}

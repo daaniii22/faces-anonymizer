@@ -1,0 +1,25 @@
+% called by main.tex
+%
+\chapter{Código y reproducibilidad}
+\label{ch::Annexes}
+
+El código completo está en el repositorio del grupo (\url{https://github.com/daaniii22/faces-anonymizer}). Todos los notebooks fijan \texttt{SEED = 1234} y se ejecutaron en Google Colab con una GPU NVIDIA T4.
+
+\begin{table}[h]
+\centering
+\caption{Contenido del repositorio y orden de ejecución.}
+\label{tab:repo}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Ruta & Contenido \\
+\midrule
+\texttt{diffusion/preprocessing.ipynb} & Descarga las 250 caras de CelebA-HQ, añade las fotos de grupo y genera \texttt{data.zip}. \\
+\texttt{diffusion/model1\_blended\_latent.ipynb} & Modelo 1: bucle DDIM con Blended Latent Diffusion y ControlNet MediaPipe, ablación y evaluación original. \\
+\texttt{diffusion/model2\_inpainting.ipynb} & Modelo 2: SD Inpainting, ControlNet OpenPose, filtro de identidad y color Lab, ablación y evaluación original. \\
+\texttt{diffusion\_v2/evaluation\_independent.ipynb} & Evaluación independiente (FaceNet, CLIP, KID facial) sobre las predicciones guardadas por los dos modelos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Se ejecutan en este orden: \texttt{preprocessing}, \texttt{model1} y \texttt{model2} (guardan sus caras en Google Drive) y \texttt{evaluation\_independent}.
