@@ -20,7 +20,9 @@ faces-anonymizer/
 │   ├── colab_backend.ipynb           lanzador del backend en Google Colab con túnel ngrok
 │   └── README.md                     guía completa de instalación, configuración y endpoints de la API
 ├── reporte/                          memoria de la práctica en LaTeX (main.tex y main.pdf)
-└── group_photos/                     fotografías de grupo reales para pruebas cualitativas
+├── group_photos/                     fotografías de grupo reales para pruebas cualitativas
+├── Presentacion.pdf                  diapositivas de la presentación final
+└── Presentacion.odp                  fuente editable de la presentación
 ```
 
 ## **Modelos y evaluación**
