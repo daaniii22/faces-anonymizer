@@ -4,14 +4,14 @@ Sube una foto de grupo, elige qué caras ocultar y la app las sustituye por cara
 
 | | Modelo 1 · Blended Latent | Modelo 2 · Inpainting |
 |---|---|---|
-| Notebook | `diffusion_v2/model1_blended_latent.ipynb` | `diffusion_v2/model2_inpainting.ipynb` |
+| Notebook | `diffusion/model1_blended_latent.ipynb` | `diffusion/model2_inpainting.ipynb` |
 | Generador | SD 1.5 con bucle DDIM propio que mezcla en cada paso la cara nueva con el fondo original | SD 1.5 Inpainting |
 | Control de pose | ControlNet MediaPipe Face (malla de 478 puntos) | ControlNet OpenPose (68 landmarks) |
 | Máscara | Óvalo facial de MediaPipe | Landmarks de InsightFace con frente |
 | Privacidad | Una generación por cara | Filtro ArcFace: regenera si la cara nueva se parece demasiado (similitud ≥ 0,30) |
 | Color | Mezcla en el espacio latente | Ajuste de tono en Lab con el anillo exterior |
 
-La app es independiente de `app_web/` (Gradio): el backend lleva su propia copia de los dos modelos, adaptada a Apple Silicon (MPS) y a pesos guardados en disco.
+El backend integra ambos modelos de difusión, con soporte para CUDA y Apple Silicon (MPS) y caché local de pesos en disco.
 
 ## **Estructura**
 
@@ -70,7 +70,7 @@ web/
 ### **Opción B: backend en Colab (recomendada para la demo)**
 
 1. En Colab, crea una vez el secreto `NGROK_TOKEN` (icono de la llave) con tu authtoken de ngrok y dale acceso al notebook.
-2. Abre `web/colab_backend.ipynb` con GPU T4 y ejecútalo entero. Clona la rama de `BRANCH` (tiene que estar en GitHub) o usa un zip de `web/backend` en Drive (`DRIVE_ZIP`). Carga los dos modelos y la última celda imprime la URL de ngrok.
+2. Abre `web/colab_backend.ipynb` con GPU T4 y ejecútalo entero. Clona la rama indicada en `BRANCH` (por defecto `main`) o usa un zip de `web/backend` en Drive (`DRIVE_ZIP`). Carga los dos modelos y la última celda imprime la URL de ngrok.
 3. En tu ordenador arranca solo el frontend (`npm run dev`), pulsa la pastilla de estado, pega la URL y pulsa **Conectar**. Debe pasar a **Listo · CUDA**.
 
 La URL se guarda en el navegador. **Usar local** vuelve al backend de tu ordenador. Si Colab se desconecta, pega la URL nueva.

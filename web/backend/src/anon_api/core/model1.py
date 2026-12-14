@@ -1,6 +1,6 @@
 """Modelo 1: Blended Latent Diffusion (DDIM, eta=0) con SD 1.5 y ControlNet MediaPipe Face
 
-Port de diffusion_v2/model1_blended_latent.ipynb para inferencia. Se usa la configuracion
+Port de diffusion/model1_blended_latent.ipynb para inferencia. Se usa la configuracion
 ganadora de la ablacion del notebook (ControlNet 0.95, strength 1.0). El CLIP y el VAE se
 comparten con el Modelo 2: son los mismos pesos en SD 1.5 y SD 1.5 Inpainting, asi que solo
 hace falta cargar la UNet base y el ControlNet de MediaPipe.
