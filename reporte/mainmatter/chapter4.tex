@@ -1,0 +1,87 @@
+% called by main.tex
+%
+\chapter{Resultados}
+\label{ch::chapter4}
+
+\section{Evaluación original}
+
+Primero, los resultados de la primera fase, con la evaluación de los propios notebooks (tabla~\ref{tab:test-original}), con ArcFace a 0,30 e InsightFace para edad y sexo. El desenfoque se aplica sobre la misma máscara como referencia.
+
+\begin{table}[h]
+\centering
+\caption{Resultados en test con el auditor del propio sistema (ArcFace, umbral 0,30). El Modelo 1 se evalúa en 200 caras y el resto en 100.}
+\label{tab:test-original}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & Original & Desenfoque & Modelo 1 & Modelo 2 \\
+\midrule
+CosSim ArcFace $\downarrow$ & 1,000 & 0,087 & 0,108 & 0,123 \\
+Anonimización (cos $<$ 0,30) & 0 \% & 74,0 \% & 98,5 \% & 96,0 \% \\
+Detección & 100 \% & 74,0 \% & 100 \% & 100 \% \\
+NME pose $\downarrow$ & 0 & 0,243 & 0,077 & 0,044 \\
+L1 fondo $\downarrow$ & 0 & 0,0077 & 0,0002 & 0,0017 \\
+Sexo / edad ($\pm$12 años) & 100 / 100 \% & 82 / 55 \% & 99 / 71 \% & 99 / 94 \% \\
+KID $\times 1000$ (recorte completo) & 0,21 $\pm$ 2,64 & 75,85 $\pm$ 3,86 & 2,95 $\pm$ 2,36 & 5,40 $\pm$ 3,47 \\
+Tiempo por cara (s) & -- & 0,08 & 7,9 & 27,2 \\
+VRAM pico (GB) & -- & -- & 3,73 & 4,92 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Visto así, los dos modelos parecían casi perfectos en privacidad, y el Modelo 2 era mejor en pose (0,044 frente a 0,077) y edad (94 \% frente a 71 \%) a cambio de tardar más. Los dos KID se solapaban con el de las imágenes originales, así que no decían cuál era más realista. El desenfoque baja la similitud, pero solo se detecta el 74 \% de las caras y su KID es unas veinte veces mayor. 
+
+\section{Evaluación independiente de la identidad}
+
+Con los auditores de la sección~\ref{sec:eval-indep} el panorama cambia (tabla~\ref{tab:identidad} y figura~\ref{fig:auditores}).
+
+\begin{table}[h]
+\centering
+\caption{Identidad con auditores independientes en las 100 caras comunes de test, con intervalos de confianza del 95 \%. Umbrales calibrados a FAR = 1 \%: FaceNet 0,403 y ArcFace 0,165.}
+\label{tab:identidad}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+ & Modelo 1 & Modelo 2 & Modelo 1 (200 caras) \\
+\midrule
+Detección MTCNN & 99,0 \% [97, 100] & 100 \% [100, 100] & 99,5 \% [98,5, 100] \\
+Similitud FaceNet $\downarrow$ & 0,188 [0,156, 0,221] & 0,281 [0,244, 0,316] & 0,196 [0,175, 0,219] \\
+Anonimización FaceNet & 91,0 \% [85, 96] & 75,0 \% [66, 84] & 88,5 \% [83,5, 93] \\
+Reidentificación rank-1 FaceNet $\downarrow$ & 5,1 \% [1,0, 10,1] & 14,0 \% [7, 22] & 7,5 \% [4,0, 11,6] \\
+Reidentificación rank-5 FaceNet $\downarrow$ & 21,2 \% [14,1, 29,3] & 31,0 \% [22, 40] & 22,1 \% [17,1, 28,1] \\
+\midrule
+Anonimización ArcFace (umbral 0,30) & 97,0 \% & 96,0 \% & 98,0 \% \\
+Anonimización ArcFace (calibrado) & 75,0 \% [66, 83] & 67,0 \% [57, 76] & 76,5 \% [70,5, 82] \\
+Reidentificación rank-1 ArcFace $\downarrow$ & 23,0 \% [15, 32] & 23,0 \% [15, 31] & 22,5 \% [17, 28] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/auditores_anon.png}
+\caption{Tasa de anonimización según el auditor y el umbral. Con el auditor del sistema los dos pasan del 96 \%; con un umbral calibrado o con FaceNet bajan y se separan.}
+\label{fig:auditores}
+\end{figure}
+
+Sacamos tres cosas. La primera es que el umbral calibrado es bastante más estricto que el de referencia: solo el 1 \% de las parejas de desconocidos pasa de 0,165, así que una cara con 0,25 ya se parece a la original más que casi cualquier desconocido. Con el umbral calibrado, la anonimización según ArcFace baja al 75 \% y al 67 \%.
+
+La segunda es que, con FaceNet, el Modelo 1 protege más que el Modelo 2: 91 \% frente a 75 \% de anonimización, sin solaparse los intervalos, y 5 \% frente a 14 \% de reidentificación rank-1. Con el auditor del sistema empataban. Que la diferencia sea de 21 puntos en el Modelo 2 y de solo 6 en el Modelo 1 es lo que esperaríamos si el filtro empuja las caras por debajo del umbral de ArcFace sin alejarlas de verdad de la persona.
+
+La tercera es que ninguno se acerca al azar. Con ArcFace un atacante acierta a la primera el 23 \% de las veces en los dos modelos, cuando el azar es un 0,4 \%.
+
+\section{Atributos}
+
+Con CLIP los dos modelos mantienen el sexo casi siempre (98 \% y 99 \%). En edad el Modelo 2 vuelve a ganar: acierta el grupo exacto en el 67 \% [58, 76] de las caras frente al 50 \% [40, 60] del Modelo 1, y el grupo exacto o el de al lado en el 96 \% frente al 88 \%. La expresión se mantiene en el 82 \% y el 77 \%. El 94 \% de acierto en edad que daba InsightFace para el Modelo 2 baja bastante con CLIP. Parte es porque el criterio es más estricto, pero parte es lo mismo que con la identidad: InsightFace era quien elegía la candidata.
+
+\section{Realismo}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/kid_facial_modelos.png}
+\caption{KID calculado solo sobre la cara (100 caras comunes; mediana e intervalo del 95 \% de 200 subconjuntos de 50 caras). El suelo de ruido es el KID entre dos mitades de caras reales.}
+\label{fig:kid}
+\end{figure}
+
+Aquí el resultado va al revés. Midiendo el KID solo en la cara (figura~\ref{fig:kid}), el Modelo 2 da 4,0 [0,2, 11,3], que se solapa con el suelo de ruido de caras reales ($-0{,}3$ [$-2{,}9$, 6,2]). Con 100 caras no lo podemos distinguir de caras reales. El Modelo 1 da 99,7 [86,9, 114,1] y la diferencia emparejada es de $-95$ [$-108{,}8$, $-81{,}7$], muy clara. Creemos que se debe sobre todo al tono rojizo y a que su U-Net no está entrenada para inpainting. En el recorte completo esto no se veía porque el fondo ocupaba casi toda la imagen.

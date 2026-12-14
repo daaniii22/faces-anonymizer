@@ -1,0 +1,30 @@
+% called by main.tex
+%
+\chapter{Discusión y conclusiones}
+\label{ch::chapter5}
+
+\section{Privacidad frente a realismo}
+
+Ninguno de los dos modelos es mejor en todo. El Modelo 1 protege más la identidad, pero sus caras son peores. El Modelo 2 hace caras que no distinguimos de caras reales y conserva mejor la pose y la edad, pero deja pasar más identidad. Es el mismo compromiso que planteábamos en la introducción, y la segunda fase de evaluación es la que permite verlo con claridad.
+
+Nuestra hipótesis es que buena parte de la identidad va en la geometría. ControlNet recibe los puntos faciales de la persona y obliga a la cara nueva a tener la misma mandíbula, la misma separación de ojos y la nariz en el mismo sitio. En la ablación del Modelo 2 la similitud sube justo al añadir ControlNet. El Modelo 1 también recibe geometría, así que no lo explica todo; puede que sus caras, al ser peores, simplemente se parezcan menos a cualquiera. Si fuera así, parte de su ventaja vendría de generar peor, y eso no es una buena forma de proteger a nadie. No hemos tenido tiempo de comprobarlo con un experimento.
+
+\section{Lo que aprendimos de la evaluación}
+
+Con la primera fase los dos modelos salían por encima del 96 \% y el Modelo 2 parecía mejor en todo salvo en tiempo. La segunda fase matiza las dos cosas, y de ahí sacamos tres ideas que aplicaríamos desde el principio en otro proyecto: el auditor debe ser una red que el sistema no use para decidir, los umbrales se calibran con datos, y cualquier comparación lleva su intervalo de confianza, porque con 100 caras cinco puntos de diferencia pueden ser ruido.
+
+\section{Limitaciones}
+
+CelebA-HQ son sobre todo adultos famosos en retratos frontales y bien iluminados. El caso que nos motivó, niños en fotos de grupo con caras pequeñas o de perfil, no lo hemos medido; con las fotos de grupo solo hicimos una revisión visual. El estimador de edad falla a menudo con niños, y no hemos medido cuánto afecta. CLIP no es un estimador de edad validado y lo usamos solo para comparar original y generada. Y el pelo, la ropa y el contexto no se tocan, así que alguien que conozca a la persona puede reconocerla igual.
+
+\section{Ética}
+
+Técnicamente esto se parece mucho a una herramienta de \textit{deepfakes}. Por eso la herramienta solo debería servir para ocultar a alguien, no para poner una cara concreta, y el resultado tendría que marcarse como generado por IA, como pide el artículo 50 del Reglamento de IA \cite{aiact2024}. Los resultados también nos obligan a ser honestos con el usuario: la cara nueva no es de nadie, pero puede conservar parte del parecido, así que no deberíamos vender la anonimización como garantizada.
+
+\section{Trabajo futuro}
+
+Lo siguiente sería cambiar el filtro de candidatas por una guía durante el muestreo, como hace NullFace \cite{kung2025nullface}: usar el embedding de la persona original como condición negativa en el CFG (ecuación~\eqref{eq:cfg}) mediante IP-Adapter FaceID \cite{ye2023ipadapter}. En lugar de generar varias caras y descartar las que se parecen, cada paso se alejaría de esa identidad. Esperamos que mejore la privacidad del Modelo 2 sin perder realismo, pero está por ver. También queremos probar en fotos de grupo y con menores, con un conjunto con edades etiquetadas como FairFace.
+
+\section{Conclusiones}
+
+Hemos hecho una herramienta que cambia solo las caras elegidas de una foto por caras sintéticas, construida por el equipo sobre modelos de difusión preentrenados, en dos versiones. La segunda mejora claramente en realismo, pose y edad. También hemos aprendido mucho de la evaluación en dos fases, porque la privacidad depende bastante de con qué red y qué umbral se mida. Con auditores independientes el Modelo 2 se queda en un 75 \% de anonimización y el Modelo 1 en un 91 \%, y los dos están lejos del azar en reidentificación. Conseguir la privacidad del primero con el realismo del segundo es lo que queda pendiente.

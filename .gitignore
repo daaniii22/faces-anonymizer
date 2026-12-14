@@ -221,3 +221,29 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# LaTeX
+reporte/*.aux
+reporte/*.log
+reporte/*.out
+reporte/*.toc
+reporte/*.lof
+reporte/*.lot
+reporte/*.bbl
+reporte/*.blg
+reporte/*.fls
+reporte/*.fdb_latexmk
+reporte/*.synctex.gz
+reporte/*.glo
+reporte/*.gls
+reporte/*.glg
+reporte/*.ist
+reporte/*.acn
+reporte/*.acr
+reporte/*.alg
+
+
+checkpoints/
+
+.DS_Store

@@ -1,0 +1,35 @@
+[project]
+name = "anon-api"
+version = "1.0.0"
+description = "API FastAPI del anonimizador selectivo de caras (Modelo 2)"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "pydantic-settings>=2.4",
+    "numpy<2",
+    "opencv-python-headless>=4.9",
+    "pillow>=10",
+    "insightface>=0.7.3",
+    "onnxruntime>=1.18",
+    "torch>=2.4",
+    "diffusers>=0.30",
+    "transformers>=4.44",
+    "accelerate>=0.33",
+    "safetensors",
+    "mediapipe>=1.4.0",
+]
+
+[project.scripts]
+anon-api = "anon_api.main:run"
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/anon_api"]
