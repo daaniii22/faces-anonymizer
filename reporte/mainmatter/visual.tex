@@ -25,10 +25,12 @@ La figura~\ref{fig:escena} muestra la aplicación de Difusión 2 a una única pe
 \detalle{gan}{1002.96}{1096.56}{GAN}\hfill
 \detalle{dif1}{1002.96}{1096.56}{Difusión 1}\hfill
 \detalle{dif2}{1002.96}{1096.56}{Difusión 2}
-\captionof{figure}{Sustitución del rostro de índice 3 en \texttt{im6.jpg}. Las similitudes con el original fueron 0,126 para la GAN, 0,064 para Difusión 1 y 0,105 para Difusión 2.}\label{fig:grupo}
+\captionof{figure}{Sustitución del rostro de índice 3 en \texttt{im6.jpg}. Las similitudes con el original fueron 0,076 para la GAN, 0,064 para Difusión 1 y 0,105 para Difusión 2.}\label{fig:grupo}
 \end{minipage}
 
 \medskip
 \textbf{Localización de la edición.} Para comprobar la conservación del entorno se compararon los valores RGB de cada panel original con los de su versión editada, excluyendo los márgenes y los rótulos. En los paneles de \(514\times517\) píxeles, la proporción de píxeles modificados fue del 1,15\,\% para la GAN, del 0,95\,\% para Difusión 1 y del 1,63\,\% para Difusión 2. En los tres casos, todos los cambios quedaron dentro del recorte de \(130\times130\) píxeles mostrado en la figura~\ref{fig:grupo}. Este resultado se limita al ejemplo analizado y a la resolución de los paneles guardados.
 
-\textbf{Fidelidad de los atributos.} El desenfoque elimina los rasgos internos del rostro. Las tres alternativas generativas mantienen un rostro detectable y cumplen el umbral de similitud. Difusión 1 obtiene el menor coseno en esta fotografía, pero introduce gafas ausentes en el original. Difusión 2 conserva el rostro sin gafas y reduce la apertura de la boca. La comparación ilustra que una menor similitud biométrica no garantiza una mayor fidelidad del gesto.
+\textbf{Fidelidad de los atributos.} El desenfoque elimina los rasgos internos del rostro. Las tres alternativas generativas mantienen un rostro detectable y cumplen el umbral de similitud. Difusión 1 obtiene la menor similitud coseno en esta fotografía, pero introduce gafas ausentes en el original. Difusión 2 conserva el rostro sin gafas y reduce la apertura de la boca. Este ejemplo muestra que una menor similitud biométrica no garantiza una mayor fidelidad del gesto.
+
+

@@ -2,15 +2,11 @@
 \section*{Resumen}
 \begingroup\linespread{1.16}\large
 \setlength{\parskip}{9pt}
-Al compartir una fotografía de grupo, puede ser necesario ocultar el rostro de un menor o de una persona que prefiere permanecer en el anonimato. El desenfoque y los elementos gráficos superpuestos hacen visible la intervención y eliminan parte de la expresión. Este trabajo estudia hasta qué punto es posible sustituir únicamente los rostros seleccionados por otros sintéticos, conservar la composición de la escena y reducir el parecido con la persona original.
+Al compartir una fotografía de grupo, a veces hace falta ocultar la cara de un menor o de alguien que prefiere no aparecer. El desenfoque y los iconos superpuestos dejan claro que la foto está editada y borran la expresión. En este trabajo estudiamos hasta qué punto se pueden sustituir solo las caras elegidas por rostros sintéticos, manteniendo el resto de la escena y reduciendo el parecido con la persona original.
 
-Se comparan tres métodos. El modelo de referencia es una red generativa adversaria (GAN) condicional que reconstruye la zona oculta a partir del entorno y de cinco puntos faciales. Los otros dos métodos emplean modelos de difusión preentrenados. Ambos parten de ruido y refinan una representación comprimida de la imagen a lo largo de 30 pasos. Una descripción textual orienta la apariencia del rostro y una guía espacial indica dónde situar sus rasgos.
+Comparamos tres modelos. El primero, usado como referencia, es una red generativa adversaria (GAN) condicional entrenada desde cero que reconstruye la zona oculta a partir del entorno y cinco puntos de la cara. Los otros dos se basan en modelos de difusión preentrenados (Stable Diffusion 1.5), parten de ruido y refinan la representación latente en 30 pasos guiados por una descripción textual y una referencia espacial de los rasgos.
 
-Difusión 1 recupera en cada paso el exterior de la máscara a partir de la fotografía original. Difusión 2 recibe directamente la región que debe rellenar y, si el primer rostro no se detecta o se parece demasiado al original, genera alternativas.
-
-La evaluación sobre retratos de CelebA-HQ exige que el rostro generado sea detectable y que su similitud coseno con el original, medida con ArcFace, sea inferior a 0,30. La GAN cumplió ambas condiciones en 200 de 200 retratos y Difusión 1 en 197 de 200. Difusión 2 las cumplió en 96 de los 100 retratos de una submuestra. La GAN fue la más rápida y Difusión 2 alcanzó la mayor concordancia de edad estimada. Una segunda fase de evaluación, con el reconocedor independiente FaceNet y umbrales calibrados con los datos, sitúa las sustituciones válidas en el 91\,\% para Difusión 1 y en el 75\,\% para Difusión 2, y muestra que Difusión 2 produce rostros mucho más realistas al medir la calidad solo sobre la cara.
-
-Los ejemplos de grupo muestran que es posible editar varias caras de forma selectiva. También revelan cambios de expresión y la aparición de accesorios. El criterio biométrico empleado mide el parecido facial bajo un reconocedor concreto y deja abierta la posibilidad de reconocer a una persona por otros rasgos o por el contexto.\par
+Difusión 1 mezcla en cada paso la cara generada con el exterior original en el espacio latente. Difusión 2 utiliza un modelo específico de \textit{inpainting} y, si la primera cara generada no se detecta o supera el umbral de parecido, genera nuevas candidatas. Ambos modelos se han integrado en una aplicación web que permite marcar las caras a ocultar, corregir la edad o el sexo estimados y comparar métodos.\par
 \medskip
 {\normalsize\textbf{Palabras clave.} Anonimización facial, fotografía de grupo, GAN condicional, difusión latente, edición selectiva.\par}
 \endgroup

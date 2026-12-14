@@ -1,15 +1,15 @@
 \markboth{Difusión 2}{}
-\subsection{Difusión 2. Relleno y selección de candidatas}
-La segunda variante aborda dos limitaciones de la anterior. Difusión 1 requiere una mezcla explícita en cada paso y solo detecta un parecido excesivo al terminar. El segundo cuaderno utiliza una red especializada en relleno e introduce la comparación de identidad antes de componer la imagen definitiva.
+\subsection{Difusión 2. Inpainting y selección de candidatas}
+El segundo modelo responde a las limitaciones vistas en Difusión 1 introduciendo cuatro cambios concretos: un modelo entrenado para \textit{inpainting} nativo, un único detector sin MediaPipe, la corrección del tono rojizo y un filtro de identidad en inferencia.
 
-\textbf{Máscaras y guía facial.} A partir de los 68 puntos faciales proporcionados por InsightFace se establece un recorte cuadrado alrededor del rostro, ampliado para incluir parte del cabello y del entorno. El centro del recorte se desplaza ligeramente hacia arriba para incluir la frente. Se genera una máscara binaria que delimita la región que debe reconstruirse y una versión suavizada que facilita la integración del rostro generado en la fotografía original. Los mismos puntos faciales se utilizan como guía para ControlNet OpenPose, con el objetivo de conservar la postura y la expresión facial.
+\textbf{Máscaras y guía facial.} Eliminamos MediaPipe y reutilizamos los 68 puntos faciales de InsightFace. El recorte cuadrado se amplía a 2,2 veces la altura facial y se desplaza hacia arriba, pero sin salir de los bordes de la imagen ni aplicar relleno en espejo (para evitar duplicar ojos o bocas en retratos cerrados). Como los 68 puntos solo llegan hasta las cejas, la envolvente convexa se extiende hacia arriba en la dirección mandíbula--cejas (0,45 veces la altura de la cara) para cubrir también la frente antes de dilatarla y generar la máscara. Con esos 68 puntos y el centro de ambas pupilas dibujados sobre fondo negro se pasa a ControlNet OpenPose Face (peso 0,9), manteniendo la postura y la expresión.
 
-\textbf{Relleno condicionado.} La U-Net de Stable Diffusion 1.5 Inpainting recibe nueve canales. Cuatro representan el latente ruidoso, uno indica la máscara y otros cuatro codifican el recorte con la cara oculta. La red dispone así de la región editable y de su contexto en cada paso. Se emplean 30 pasos del muestreador UniPC~\cite{unipc}, con una guía textual de 7,0 y un peso de 0,9 para ControlNet. Al igual que en Difusión 1, los pesos permanecen congelados.
+\textbf{Inpainting condicionado.} En lugar de mezclar latentes a mano sobre SD 1.5 base, usamos \texttt{stable-diffusion-inpainting}, cuya U-Net recibe nueve canales: cuatro del latente ruidoso, uno de la máscara binaria y cuatro del recorte original con la cara tapada. Así la red ve el contexto real desde el primer paso. Sustituimos DDIM por el muestreador multipaso de orden superior UniPC~\cite{unipc} en 30 pasos y bajamos la guía CFG de 7,5 a 7,0 para evitar colores saturados, manteniendo todos los pesos congelados.
 
 \medskip
 \begin{minipage}{\linewidth}\centering
 \begin{tikzpicture}
-\node[caja,text width=3.0cm] (a) at (0,0) {\textbf{Relleno}\\Una candidata};
+\node[caja,text width=3.0cm] (a) at (0,0) {\textbf{Inpainting}\\Una candidata};
 \node[caja,text width=4.4cm] (b) at (5.0,0) {\textbf{Detección y ArcFace}\\Rostro y coseno \(<0{,}30\)};
 \node[caja,text width=3.5cm] (c) at (11,0) {\textbf{Selección}\\Menor error};
 \node[caja,text width=4.4cm] (d) at (5,-1.92) {\textbf{Nuevo lote}\\4 candidatas, hasta 2 lotes};
@@ -20,18 +20,12 @@ La segunda variante aborda dos limitaciones de la anterior. Difusión 1 requiere
 \draw[flujo] (b.south)-- node[right,font=\footnotesize]{Falla} (d.north);
 \draw[flujo] (d.west)--++(-.83,0) |- ([yshift=-.24cm]b.west);
 \end{tikzpicture}
-\captionof{figure}{Selección en la fase de prueba de Difusión 2. Se evalúan como máximo nueve candidatas. Si ninguna cumple el criterio, se aplica la regla de respaldo descrita a continuación.}\label{fig:seleccion}
+\captionof{figure}{Selección en la fase de prueba de Difusión 2. Se evalúan como máximo nueve candidatas.}\label{fig:seleccion}
 \end{minipage}
 \medskip
 
-\textbf{Selección y respaldo.} La primera candidata se acepta si se detecta un rostro y su similitud coseno con el original es inferior a 0,30. En caso contrario, se ensayan nuevas semillas según la figura~\ref{fig:seleccion}. Entre las candidatas válidas se minimiza
-\[
- E=\mathrm{NME}_{106}+\frac{|a_{\mathrm{gen}}-a_{\mathrm{orig}}|}{10}
-    +\mathbf{1}[g_{\mathrm{gen}}\ne g_{\mathrm{orig}}].
-\]
-El primer término mide el desplazamiento de 106 puntos normalizado por la distancia interocular. Una diferencia de diez años en la edad estimada \(a\) suma una unidad, igual que una discrepancia en la categoría de sexo estimada \(g\). Si se agotan los intentos, se conserva la cara detectada con menor similitud o, si no se detecta ninguna, la primera propuesta. El sistema marca ese caso como fallido.
+\textbf{Selección.} En prueba y en la aplicación web, la primera candidata se acepta directamente si se detecta un rostro y su similitud coseno con el original es menor de 0,30. Solo si falla alguna condición se lanzan hasta dos lotes extra de cuatro candidatas (figura~\ref{fig:seleccion}). Entre las válidas se elige la que mejor conserva la pose, la edad y el sexo originales.
 
+\textbf{Ajuste cromático.} Quitamos la regla de tono cálido del \textit{prompt} porque en retratos la piel casi siempre tiene más componente roja que azul y activaba \textit{warm tone} por defecto. Dejamos solo la edad redondeada y el sexo, y añadimos una corrección (\texttt{color\_fix}) en el espacio de color Lab. A diferencia de RGB, Lab separa la luminosidad (\(L\)) de los ejes de color verde--rojo (\(a\)) y azul--amarillo (\(b\)), lo que permite ajustar por separado el brillo y el tinte sin alterar el balance cromático. Así, medimos la diferencia media en \(L\), \(a\) y \(b\) entre el recorte original y la salida del modelo sobre una franja exterior a la máscara (limitando el desplazamiento a 25 unidades por canal) y la aplicamos a la cara generada para compensar la deriva del VAE antes de integrarla.
 
-\textbf{Integración.} Se compara el color medio de una franja exterior a la máscara en el original y en la candidata. La diferencia en el espacio Lab se limita a 25 unidades por canal antes de corregir la imagen. La composición con la máscara suave puede alterar la similitud medida durante la selección, por lo que la evaluación se repite sobre el recorte resultante.
-
-\textbf{Coste de los reintentos.} En validación se incorporaron sucesivamente los atributos, la guía espacial, el filtro de identidad y el ajuste cromático (tabla~\ref{tab:ablacion}). La guía espacial redujo el error geométrico de cinco puntos de 0,1374 a 0,0403, aunque aumentó el parecido medio. Generar varias candidatas en todos los casos elevó el tiempo de 11,78 a 65,94 segundos por rostro. Por ese motivo, en prueba se reservaron los reintentos para los fallos de la primera propuesta, con una media de 3,72 candidatas por rostro.
+\textbf{Ablación y coste de los reintentos.} En validación se activaron los componentes uno a uno. Añadir ControlNet OpenPose bajó el error geométrico de cinco puntos de 0,1374 a 0,0403, aunque subió algo el parecido medio. Generar lotes de cuatro candidatas en todas las caras llevó la concordancia de edad al 96--98\,\%, pero multiplicó el tiempo de 11,78 a 65,94 segundos por rostro. Por eso en prueba aplicamos el filtro selectivo de una candidata inicial, quedando en 3,72 candidatas de media y 27,15 segundos por rostro.

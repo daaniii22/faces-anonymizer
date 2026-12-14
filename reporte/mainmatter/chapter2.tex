@@ -1,14 +1,14 @@
 \markboth{Diseño experimental}{}
 \section{Metodología}
 \subsection{Sistema de edición y partición de los datos}
-El sistema detecta los rostros de la fotografía y los numera. El usuario elige los índices que desea modificar y puede corregir la edad estimada. Para cada persona seleccionada, Difusión 2 procesa un recorte que incluye parte del entorno. La máscara limita la región que se reintegra en la imagen, incluso cuando el recorte contiene parte de una cara contigua.
+La aplicación web desarrollada (FastAPI y Next.js) detecta y numera los rostros de una fotografía mediante InsightFace (\texttt{buffalo\_l}), marca por defecto a los posibles menores y permite elegir qué caras sustituir, corregir la edad o el sexo estimados y añadir rasgos opcionales. El usuario puede ejecutar Difusión 1, Difusión 2, un modo comparativo entre ambos con la misma semilla o los métodos clásicos (desenfoque, pixelado y emoji), y descargar el resultado con etiqueta visible y metadatos IPTC conforme al artículo 50 del Reglamento Europeo de IA. Para cada cara marcada, se procesa un recorte que incluye parte del entorno y se integra dentro de la máscara suavizada sin alterar las caras vecinas.
 
-\textbf{Diseño de la comparación.} Se toma como referencia una GAN condicional entrenada para reconstruir la cara en una sola pasada. Las dos variantes de difusión utilizan pesos preentrenados y permiten obtener alternativas al variar el ruido inicial.
+\textbf{Diseño de la comparación.} Tomamos como referencia una GAN condicional entrenada desde cero para reconstruir la cara en una sola pasada. Frente a ella, las dos variantes de difusión utilizan pesos preentrenados de Stable Diffusion 1.5 y permiten obtener alternativas distintas cambiando la semilla inicial.
 
 \medskip
-\textbf{Partición de los datos.} De 250 retratos de CelebA-HQ~\cite{hq} se asignaron aleatoriamente 50 a validación y 200 a prueba (semilla 1234). La GAN y Difusión 1 se evaluaron sobre los 200. Para limitar el coste de los reintentos, Difusión 2 se evaluó sobre los primeros 100 de esa partición aleatoria. Las fotografías de grupo se reservaron para el análisis cualitativo.
+\textbf{Partición de los datos.} En el cuaderno de preprocesamiento (\texttt{preprocessing.ipynb}) descargamos en \textit{streaming} 250 retratos de CelebA-HQ~\cite{hq} reescalados a un máximo de 512 píxeles y los repartimos con semilla 1234 en 50 caras de validación y 200 de prueba. La GAN y Difusión 1 se evaluaron sobre las 200 caras de prueba; para limitar el tiempo en GPU T4 cuando hay reintentos, Difusión 2 se evaluó sobre las primeras 100 de esa partición aleatoria. Las fotografías reales de grupo se reservaron para el análisis cualitativo.
 
-\textbf{Referencia visual.} Para cada fotografía de grupo se aplica el desenfoque a los mismos rostros seleccionados para la sustitución. La figura~\ref{fig:motivacion} ilustra esta comparación con cuatro de los seis participantes. Las dos personas de la izquierda se mantienen como referencia del entorno.
+\textbf{Referencia visual.} En las fotografías de grupo aplicamos desenfoque gaussiano a las mismas caras seleccionadas para la sustitución. La figura~\ref{fig:motivacion} muestra esta comparación sobre cuatro de los seis participantes de \texttt{im18.jpg}, dejando intactas las dos personas de la izquierda como referencia del entorno.
 
 \medskip
 \begin{minipage}{\linewidth}\centering
@@ -22,14 +22,14 @@ El sistema detecta los rostros de la fotografía y los numera. El usuario elige 
 \end{minipage}
 
 \medskip
-En el panel central, el desenfoque permite localizar de inmediato las cuatro intervenciones. En el derecho se distinguen seis rostros, aunque el hombre sentado a la derecha pierde la sonrisa. Este cambio de gesto ilustra por qué la evaluación de la similitud facial se complementa con la inspección de la escena completa.
+En el panel central, el desenfoque permite localizar de inmediato las cuatro caras tapadas. En el derecho siguen viéndose seis rostros completos, aunque el hombre sentado a la derecha pierde la sonrisa. Este cambio de gesto deja ver por qué conviene acompañar las métricas de similitud facial con una revisión de la escena completa.
 
 \markboth{GAN condicional}{}
 \begingroup
 \linespread{1.13}\selectfont
 \setlength{\parskip}{7pt}
 \subsection{GAN condicional como modelo de referencia}
-La GAN genera cada rostro en una pasada. Se entrenó desde cero con 12\,000 retratos y se validó con otros 500, excluidos los 250 anteriores. La entrada combina el recorte RGB de \(128\times128\) píxeles con el rostro oculto, la máscara elíptica y cinco mapas que sitúan ojos, nariz y comisuras de la boca.
+La GAN actúa como modelo de referencia de una sola pasada (\textit{inpainting} autosupervisado). Se entrenó desde cero en Keras/TensorFlow con 12\,000 retratos de CelebA-HQ y se validó con otros 500, saltando las 250 caras reservadas para evaluación para evitar \textit{data leakage}. Cada recorte (\(1{,}5\times\) la caja de RetinaFace) se reescala a \(128\times128\) píxeles y se aumenta con volteo horizontal aleatorio (intercambiando los puntos izquierdos y derechos). La entrada del generador combina 9 canales: los 3 canales RGB de la foto con la cara tapada (puesta a cero), 1 canal binario con la máscara elíptica y 5 canales con mapas gaussianos centrados en ojos, nariz y comisuras de la boca.
 
 \medskip
 \begin{minipage}{\linewidth}\centering
@@ -39,23 +39,22 @@ La GAN genera cada rostro en una pasada. Se entrenó desde cero con 12\,000 retr
 \node[caja,text width=3cm] (c) at (8.1,0) {\textbf{Decodificador}\\\(4^2\rightarrow 128^2\)};
 \node[caja,text width=2.8cm] (d) at (12.05,0) {\textbf{Salida RGB}\\3 canales, \(128^2\)};
 \draw[flujo] (a)--(b);\draw[flujo] (b)--(c);\draw[flujo] (c)--(d);
-\draw[flujo] (b.north)--++(0,.45) -| node[pos=.25,above,font=\footnotesize] {Conexiones entre escalas iguales} (c.north);
+\draw[flujo] (b.north)--++(0,.45) -| node[pos=.25,above,font=\footnotesize] {Skip connections} (c.north);
 \end{tikzpicture}
-\captionof{figure}{Generador de la GAN. Los tres canales de color, la máscara y los cinco mapas de posición forman la entrada. Las flechas indican el recorrido de la información.}\label{fig:gan}
+\captionof{figure}{Generador U-Net de la GAN (12,5\,M de parámetros). Los tres canales con la cara tapada, la máscara y los cinco mapas de posición forman la entrada.}\label{fig:gan}
 \end{minipage}
 \medskip
 
-El codificador reduce a la mitad cada dimensión espacial en cinco etapas. El decodificador recupera la resolución mediante interpolación bilineal y convoluciones. Las conexiones entre niveles de igual resolución de la U-Net preservan la posición de los rasgos y los detalles del entorno que podrían perderse al comprimir el recorte a \(4\times4\). PatchGAN evalúa regiones locales para detectar texturas incoherentes y discontinuidades en la unión con la piel visible. La función de pérdida del generador se define como
+El generador (12,5\,M de parámetros) reduce la resolución en cinco etapas hasta \(4\times4\) y la recupera mediante interpolación bilineal seguida de convolución (en lugar de convoluciones transpuestas, para evitar patrones en cuadrícula), con \textit{InstanceNorm}, \textit{Dropout} solo en entrenamiento y \textit{skip connections}. Solo se aprovecha la región dentro de la máscara y el exterior se conserva intacto. El discriminador PatchGAN (2,78\,M de parámetros, mapa de salida de \(14\times14\) parches) usa \textit{spectral normalization} en todas las convoluciones y suavizado de la etiqueta real a 0,9 para estabilizar el entrenamiento. La pérdida del generador es
 \[
   \mathcal L_G=\mathcal L_{\mathrm{LSGAN}}+10\,\mathcal L_{1,\mathrm{cara}}
   +\mathcal L_{\mathrm{VGG16}}+\max(0,s_{\mathrm{FaceNet}}-0{,}30).
 \]
-Los mínimos cuadrados de LSGAN~\cite{ls} reducen el riesgo de que el generador reciba gradientes débiles cuando el discriminador distingue con facilidad las imágenes sintéticas. El peso 10 del error absoluto orienta la reconstrucción sin priorizar una réplica exacta. VGG16 compara rasgos perceptivos y FaceNet~\cite{fn} penaliza el parecido que supera el margen de 0,30. Se entrenó durante 20 épocas con Adam y lotes de 32. Para moderar la actualización del discriminador se usó una tasa de \(10^{-4}\), frente a \(2\cdot10^{-4}\) para el generador.
+LSGAN~\cite{ls} evita que el generador pierda gradiente cuando el discriminador distingue con facilidad las caras falsas. El peso 10 de \(\mathcal L_1\) dentro del hueco es bajo a propósito respecto a pix2pix (que usa 100) para orientar la estructura sin forzar una copia de la cara original ni caras borrosas. La pérdida perceptual con VGG16 (capas \texttt{relu2\_2} y \texttt{relu3\_3}) refuerza la nitidez y el término de FaceNet~\cite{fn} penaliza el parecido por encima de 0,30. Elegimos FaceNet en entrenamiento para no optimizar contra ArcFace, que se usa después en la auditoría de prueba. Se entrenó durante 20 épocas con Adam, lotes de 32 y tasas de \(2\cdot10^{-4}\) para el generador y \(10^{-4}\) para el discriminador.
 
+Al no recibir ruido aleatorio, el generador es determinista: dada una misma cara, produce siempre la misma salida y no permite pedir alternativas si un resultado falla.
 
-Una reconstrucción perfecta minimizaría el error de píxel, pero devolvería la identidad original. El término de FaceNet contrarresta este efecto hasta que la similitud cae por debajo del margen. A partir de ahí, separar más los rostros deja de aportar una ventaja al generador.
-
-\textbf{Selección de la época.} Se comparó la distancia de Fréchet (FID)~\cite{fid} sobre los mismos 500 retratos de validación. Se conservaron los pesos de la época 18, con un mínimo de 31,46, frente a 42,52 en la época 2 y 32,05 en la época 20. La FID mide el ajuste de la distribución visual. El parecido facial se evalúa por separado en la partición de prueba.
+\textbf{Selección de la época.} Cada dos épocas se midió la distancia de Fréchet (FID)~\cite{fid} sobre los 500 retratos de validación. Se conservaron los pesos de la época 18, donde la FID alcanzó el mínimo de 31,17 (frente a 47,03 en la época 2 y 32,94 en la época 20).
 
 \par\endgroup
 \input{mainmatter/difusion1}
