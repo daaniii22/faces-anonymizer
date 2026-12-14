@@ -1,0 +1,37 @@
+\markboth{Difusión 2}{}
+\subsection{Difusión 2. Relleno y selección de candidatas}
+La segunda variante aborda dos limitaciones de la anterior. Difusión 1 requiere una mezcla explícita en cada paso y solo detecta un parecido excesivo al terminar. El segundo cuaderno utiliza una red especializada en relleno e introduce la comparación de identidad antes de componer la imagen definitiva.
+
+\textbf{Máscaras y guía facial.} A partir de los 68 puntos faciales proporcionados por InsightFace se establece un recorte cuadrado alrededor del rostro, ampliado para incluir parte del cabello y del entorno. El centro del recorte se desplaza ligeramente hacia arriba para incluir la frente. Se genera una máscara binaria que delimita la región que debe reconstruirse y una versión suavizada que facilita la integración del rostro generado en la fotografía original. Los mismos puntos faciales se utilizan como guía para ControlNet OpenPose, con el objetivo de conservar la postura y la expresión facial.
+
+\textbf{Relleno condicionado.} La U-Net de Stable Diffusion 1.5 Inpainting recibe nueve canales. Cuatro representan el latente ruidoso, uno indica la máscara y otros cuatro codifican el recorte con la cara oculta. La red dispone así de la región editable y de su contexto en cada paso. Se emplean 30 pasos del muestreador UniPC~\cite{unipc}, con una guía textual de 7,0 y un peso de 0,9 para ControlNet. Al igual que en Difusión 1, los pesos permanecen congelados.
+
+\medskip
+\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}
+\node[caja,text width=3.0cm] (a) at (0,0) {\textbf{Relleno}\\Una candidata};
+\node[caja,text width=4.4cm] (b) at (5.0,0) {\textbf{Detección y ArcFace}\\Rostro y coseno \(<0{,}30\)};
+\node[caja,text width=3.5cm] (c) at (11,0) {\textbf{Selección}\\Menor error};
+\node[caja,text width=4.4cm] (d) at (5,-1.92) {\textbf{Nuevo lote}\\4 candidatas, hasta 2 lotes};
+\node[caja,text width=3.5cm] (e) at (11,-1.92) {\textbf{Composición}\\Color y borde suave};
+\draw[flujo] (a)--(b);
+\draw[flujo] (b)-- node[above,font=\footnotesize]{Cumple} (c);
+\draw[flujo] (c)--(e);
+\draw[flujo] (b.south)-- node[right,font=\footnotesize]{Falla} (d.north);
+\draw[flujo] (d.west)--++(-.83,0) |- ([yshift=-.24cm]b.west);
+\end{tikzpicture}
+\captionof{figure}{Selección en la fase de prueba de Difusión 2. Se evalúan como máximo nueve candidatas. Si ninguna cumple el criterio, se aplica la regla de respaldo descrita a continuación.}\label{fig:seleccion}
+\end{minipage}
+\medskip
+
+\textbf{Selección y respaldo.} La primera candidata se acepta si se detecta un rostro y su similitud coseno con el original es inferior a 0,30. En caso contrario, se ensayan nuevas semillas según la figura~\ref{fig:seleccion}. Entre las candidatas válidas se minimiza
+\[
+ E=\mathrm{NME}_{106}+\frac{|a_{\mathrm{gen}}-a_{\mathrm{orig}}|}{10}
+    +\mathbf{1}[g_{\mathrm{gen}}\ne g_{\mathrm{orig}}].
+\]
+El primer término mide el desplazamiento de 106 puntos normalizado por la distancia interocular. Una diferencia de diez años en la edad estimada \(a\) suma una unidad, igual que una discrepancia en la categoría de sexo estimada \(g\). Si se agotan los intentos, se conserva la cara detectada con menor similitud o, si no se detecta ninguna, la primera propuesta. El sistema marca ese caso como fallido.
+
+
+\textbf{Integración.} Se compara el color medio de una franja exterior a la máscara en el original y en la candidata. La diferencia en el espacio Lab se limita a 25 unidades por canal antes de corregir la imagen. La composición con la máscara suave puede alterar la similitud medida durante la selección, por lo que la evaluación se repite sobre el recorte resultante.
+
+\textbf{Coste de los reintentos.} En validación se incorporaron sucesivamente los atributos, la guía espacial, el filtro de identidad y el ajuste cromático (tabla~\ref{tab:ablacion}). La guía espacial redujo el error geométrico de cinco puntos de 0,1374 a 0,0403, aunque aumentó el parecido medio. Generar varias candidatas en todos los casos elevó el tiempo de 11,78 a 65,94 segundos por rostro. Por ese motivo, en prueba se reservaron los reintentos para los fallos de la primera propuesta, con una media de 3,72 candidatas por rostro.

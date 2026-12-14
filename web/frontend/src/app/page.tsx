@@ -38,7 +38,7 @@ const STEPS: { id: Step; label: string }[] = [
 ];
 
 export default function Home() {
-  const { health, offline } = useHealth();
+  const { health, offline, refresh } = useHealth();
   const [step, setStep] = useState<Step>("upload");
   const [detecting, setDetecting] = useState(false);
   const [detection, setDetection] = useState<Detection | null>(null);
@@ -137,7 +137,15 @@ export default function Home() {
             <h1 className="text-xl font-semibold">Anonimizador de caras</h1>
             <p className="text-sm text-muted">Sustituye solo las caras que elijas por caras de personas que no existen.</p>
           </div>
-          <StatusPill health={health} offline={offline} />
+          <StatusPill
+            health={health}
+            offline={offline}
+            onBackendChange={() => {
+              // Las fotos subidas viven en el backend anterior
+              reset();
+              refresh();
+            }}
+          />
         </header>
 
         <Stepper step={step} />
@@ -157,7 +165,7 @@ export default function Home() {
                 {!ready && (
                   <p className="text-center text-sm text-muted">
                     {offline
-                      ? "Arranca el backend (uv run anon-api) para empezar."
+                      ? "Arranca el backend local (uv run anon-api) o pulsa la pastilla de arriba y pega la URL de Colab."
                       : health?.error
                         ? health.error
                         : "Esperando a que el backend cargue los modelos…"}

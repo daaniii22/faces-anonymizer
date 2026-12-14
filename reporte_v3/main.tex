@@ -1,0 +1,25 @@
+% Adaptación de UPM_master_MAADM_template a la práctica final de Métodos Generativos.
+% Plantilla original basada en UPM_thesis_template_en, de María Blanco (UPM).
+% https://www.overleaf.com/latex/templates/upm-thesis-template-en/nzjnspqsxfmm
+% Compilador: pdfLaTeX. Los cinco nombres se rellenan en thesisDetails.tex.
+\documentclass[a4paper,11pt,oneside,openany]{book}
+\newcommand{\UNIVERSITY}{UNIVERSIDAD POLITÉCNICA DE MADRID}
+\input{thesisDetails}
+\input{settings}
+\begin{document}
+\thispagestyle{empty}
+\input{frontmatter/2_frontpage}
+\clearpage
+\pagestyle{fancy}
+\input{frontmatter/resumen}
+\clearpage
+\input{mainmatter/chapter1}
+\clearpage
+\input{mainmatter/chapter2}
+\input{mainmatter/resultados}
+\input{mainmatter/visual}
+\input{mainmatter/grupo}
+\input{mainmatter/conclusiones}
+\clearpage
+\input{referencias}
+\end{document}

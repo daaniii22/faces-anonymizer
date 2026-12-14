@@ -89,6 +89,11 @@ class FaceMesh:
     """MediaPipe FaceLandmarker: mascara ovalada y malla de colores para el ControlNet"""
 
     def __init__(self, task_path):
+        import os
+        # MediaPipe importa matplotlib; en Colab el proceso hereda MPLBACKEND=module://matplotlib_inline...,
+        # que fuera del kernel no existe y rompe el import
+        if os.environ.get("MPLBACKEND", "").startswith("module://"):
+            os.environ["MPLBACKEND"] = "Agg"
         from mediapipe.tasks import python as mp_python
         from mediapipe.tasks.python import vision as mp_vision
         opts = mp_vision.FaceLandmarkerOptions(

@@ -1,0 +1,18 @@
+\markboth{Edición múltiple y conclusiones}{}
+\textbf{Edición selectiva de tres rostros.} En la fotografía \texttt{im3.jpg} el detector localiza siete caras y asigna un índice a cada una. Se seleccionaron los índices 3, 4 y 5. La figura~\ref{fig:multiple} muestra la numeración que sirve de referencia para la selección y la fotografía resultante tras aplicar Difusión 2 a los tres recortes.
+
+\medskip
+\begin{minipage}{\linewidth}\centering
+\begin{minipage}[t]{.491\linewidth}\centering
+\includegraphics[viewport=7.20 7.20 419.04 339.84,clip,width=\linewidth]{figures/seleccion.png}\par
+\small\bfseries Detección de los siete rostros
+\end{minipage}\hfill
+\begin{minipage}[t]{.491\linewidth}\centering
+\includegraphics[viewport=768.24 7.20 1138.32 306,clip,width=\linewidth]{figures/grupo.png}\par
+\small\bfseries Sustitución de los rostros 3, 4 y 5
+\end{minipage}
+\captionof{figure}{Selección por índice y resultado de Difusión 2 en una fotografía de grupo. Los recuadros azules identifican todas las detecciones disponibles. Los índices 0, 1, 2 y 6 se excluyeron de la edición.}\label{fig:multiple}
+\end{minipage}
+
+\medskip
+En los tres recortes se volvió a detectar un rostro. La similitud coseno fue de 0,263 para el índice 3, de 0,190 para el 4 y de 0,234 para el 5. Aunque los tres valores quedaron por debajo del umbral, la sonrisa de la persona central se atenúa y aparece vello facial en el rostro inferior derecho. La revisión de la imagen completa permite apreciar estos cambios antes de publicarla.

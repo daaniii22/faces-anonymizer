@@ -135,3 +135,30 @@ export function describe(age: number, sex: Sex) {
   const who = age < 13 ? (f ? "Niña" : "Niño") : age < 18 ? (f ? "Chica" : "Chico") : f ? "Mujer" : "Hombre";
   return `${who}, ${age} años`;
 }
+
+// URL del backend elegida en la interfaz (p. ej. ngrok de Colab). Se guarda en una cookie
+// que lee el proxy de Next (src/app/api/[...path]/route.ts); vacia = backend local.
+const COOKIE = "backend_url";
+
+export function getBackendUrl(): string {
+  if (typeof document === "undefined") return "";
+  const m = document.cookie.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`));
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
+export function normalizeBackendUrl(raw: string): string | null {
+  const v = raw.trim();
+  if (!v) return "";
+  try {
+    const u = new URL(/^https?:\/\//.test(v) ? v : `https://${v}`);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setBackendUrl(url: string) {
+  document.cookie = url
+    ? `${COOKIE}=${encodeURIComponent(url)}; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`
+    : `${COOKIE}=; path=/; max-age=0`;
+}

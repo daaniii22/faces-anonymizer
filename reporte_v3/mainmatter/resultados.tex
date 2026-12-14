@@ -1,0 +1,94 @@
+\markboth{Evaluación y resultados}{}
+\subsection{Evaluación y validación experimental}
+\textbf{Identidad y detección.} ArcFace~\cite{arc} representa cada rostro mediante un vector. Una sustitución es válida si se detecta la cara generada y su similitud coseno con la original es inferior a 0,30. Así se evita contar la desaparición del rostro como síntesis satisfactoria. El umbral es operativo y carece de una calibración documentada con pares de identidades conocidas. Aunque coincide numéricamente con el margen de FaceNet, los dos reconocedores emplean escalas propias.
+
+\textbf{Geometría y edad.} El error medio normalizado (NME) divide el desplazamiento medio de cinco puntos faciales por la distancia interocular original para comparar rostros de distinto tamaño. La edad concuerda si las dos estimaciones difieren como máximo en 12 años. Ambas métricas se calculan sobre los casos con estimaciones disponibles.
+
+\textbf{Calidad visual.} Para comparar las muestras de prueba, de 100 o 200 imágenes, se empleó la distancia KID~\cite{kid}, que admite un estimador insesgado. Se realizaron 100 repeticiones con 50 recortes reales y 50 generados por repetición, sin compartir índices entre ambos conjuntos. Un KID menor indica mayor proximidad entre distribuciones de rasgos visuales.
+
+\textbf{Validación de Difusión 2.} Las cinco variantes de la tabla~\ref{tab:ablacion} cumplieron el criterio biométrico en los 50 retratos. La geometría, la edad y el tiempo permiten distinguir sus efectos.
+
+\smallskip
+\begin{minipage}{\linewidth}
+\captionof{table}{Efecto acumulado de los componentes de Difusión 2 en validación. El NME emplea los cinco puntos comunes a los tres métodos, a diferencia de los 106 usados para elegir candidatas.}\label{tab:ablacion}
+\small\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Configuración & Coseno & NME & Edad & s/rostro\\
+\midrule
+Relleno básico & 0,073 & 0,1401 & 62\,\% & 10,70\\
+Con atributos & 0,083 & 0,1374 & 74\,\% & 11,35\\
+Con ControlNet OpenPose & 0,115 & 0,0403 & 90\,\% & 11,78\\
+Con selección de candidatas & 0,102 & 0,0422 & 98\,\% & 65,94\\
+Con corrección de color & 0,104 & 0,0421 & 96\,\% & 65,94\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\smallskip
+\subsection{Resultados en el conjunto de prueba}
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Resultados en una Tesla T4. Cada bloque utiliza los mismos recortes y máscaras para el modelo y su desenfoque de referencia. El KID se expresa como media y desviación típica. La raya indica un tiempo sin medir.}\label{tab:test}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+Método & \(n\) & Det. & Válidas & Coseno & NME & Edad & KID \(\times 10^3\) & s/rostro\\
+\midrule
+Desenfoque & 200 & 17\,\% & 14,5\,\% & 0,121 & 2,0967 & 68\,\% & \(60{,}09\pm5{,}56\) & ---\\
+\textbf{GAN} & 200 & 100\,\% & \textbf{100\,\%} & 0,063 & 0,0326 & 80\,\% & \(8{,}08\pm3{,}00\) & 0,019\\
+\midrule
+Desenfoque & 200 & 28\,\% & 25,5\,\% & 0,079 & 1,4821 & 59\,\% & \(61{,}62\pm5{,}38\) & 0,07\\
+\textbf{Difusión 1} & 200 & 100\,\% & \textbf{98,5\,\%} & 0,108 & 0,0772 & 71\,\% & \(2{,}95\pm2{,}36\) & 7,88\\
+\midrule
+Desenfoque & 100 & 74\,\% & 74,0\,\% & 0,087 & 0,2434 & 55\,\% & \(75{,}85\pm3{,}86\) & 0,08\\
+\textbf{Difusión 2} & 100 & 100\,\% & \textbf{96,0\,\%} & 0,123 & 0,0438 & 94\,\% & \(5{,}40\pm3{,}47\) & 27,15\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+Los tres modelos de la tabla~\ref{tab:test} mantuvieron la detección en todos los retratos. La GAN registró una similitud de \(0{,}063\pm0{,}075\) y cumplió el criterio en los 200 casos. Con el desenfoque correspondiente solo se detectaron 34 rostros y 29 cumplieron ambos requisitos. Difusión 1 obtuvo el menor KID, aunque su dispersión aconseja cautela al comparar los tres modelos; la segunda fase revisa esta medida.
+
+Difusión 1 incumplió el umbral en tres de 200 retratos y Difusión 2 en cuatro de 100. La selección de candidatas permite intervenir durante la generación, pero en esta prueba no produjo una tasa de validez superior.
+
+\subsection{Segunda fase: evaluación con auditores independientes}
+En la primera fase, ArcFace e InsightFace se usan tanto para medir como, en Difusión 2, para elegir la candidata. La selección y la medida dependen así de la misma red, y el umbral de 0,30 no está calibrado. Por ello se añadió una segunda fase que reutiliza las caras ya generadas por los dos modelos de difusión y las audita con redes que el sistema no emplea. La GAN no se incluye porque sus salidas de prueba no se conservaron.
+
+\textbf{Protocolo.} La identidad se mide con el detector MTCNN~\cite{mtcnn} y el reconocedor FaceNet entrenado en VGGFace2~\cite{fn,vgg}. El umbral se calibra con los propios datos: se calcula la similitud entre las 31\,125 parejas de personas distintas del conjunto de 250 retratos y se toma el percentil 99, que corresponde a una tasa de falsa aceptación del 1\,\%. Se obtiene 0,403 para FaceNet y 0,165 para ArcFace. Además, se simula un atacante que busca cada cara generada en una galería con los 250 originales (reidentificación rank-1, con un azar del 0,4\,\%). Los atributos se comparan con CLIP~\cite{clip} en modo \textit{zero-shot}, y el KID se calcula solo sobre la región facial para que el fondo, idéntico al original, no diluya las diferencias. Todas las tasas llevan un intervalo de confianza del 95\,\% obtenido por \textit{bootstrap}, y ambos modelos se comparan sobre los mismos 100 retratos.
+
+\smallskip
+\begin{minipage}{\linewidth}
+\captionof{table}{Segunda fase sobre los 100 retratos comunes, con intervalos de confianza del 95\,\%. Umbrales calibrados a una tasa de falsa aceptación del 1\,\%.}\label{tab:indep}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+ & Difusión 1 & Difusión 2\\
+\midrule
+Detección MTCNN & 99\,\% [97, 100] & 100\,\% [100, 100]\\
+Similitud FaceNet & 0,188 [0,156, 0,221] & 0,281 [0,244, 0,316]\\
+Válidas FaceNet (\(<0{,}403\)) & 91\,\% [85, 96] & 75\,\% [66, 84]\\
+Reidentificación rank-1 FaceNet & 5,1\,\% [1,0, 10,1] & 14,0\,\% [7, 22]\\
+Válidas ArcFace (\(<0{,}30\), primera fase) & 97\,\% & 96\,\%\\
+Válidas ArcFace (\(<0{,}165\), calibrado) & 75\,\% [66, 83] & 67\,\% [57, 76]\\
+Reidentificación rank-1 ArcFace & 23\,\% [15, 32] & 23\,\% [15, 31]\\
+Mismo grupo de edad (CLIP) & 50\,\% [40, 60] & 67\,\% [58, 76]\\
+KID facial \(\times 10^3\) & 99,7 [86,9, 114,1] & 4,0 [0,2, 11,3]\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\smallskip
+\begin{minipage}{\linewidth}\centering
+\begin{minipage}[t]{.495\linewidth}\centering
+\includegraphics[width=\linewidth]{figures/auditores_anon.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{.495\linewidth}\centering
+\includegraphics[width=\linewidth]{figures/kid_facial_modelos.png}
+\end{minipage}
+\captionof{figure}{Izquierda: proporción de sustituciones válidas según el auditor y el umbral. Derecha: KID calculado solo sobre la cara, con el KID entre dos mitades de caras reales como suelo de ruido.}\label{fig:indep}
+\end{minipage}
+
+\medskip
+La tabla~\ref{tab:indep} y la figura~\ref{fig:indep} matizan la primera fase. Con el umbral calibrado, la proporción de sustituciones válidas según ArcFace baja al 75\,\% y al 67\,\%. Con FaceNet, Difusión 1 protege más la identidad que Difusión 2 (91\,\% frente a 75\,\%, sin solaparse los intervalos), mientras que con el criterio de la primera fase ambas quedaban prácticamente igualadas. La reidentificación rank-1 se mantiene muy por encima del azar en los dos modelos.
+
+En calidad visual ocurre lo contrario. El KID facial de Difusión 2 se solapa con el suelo de ruido de caras reales (\(-0{,}3\) [\(-2{,}9\), 6,2]), mientras que el de Difusión 1 es claramente mayor; la diferencia emparejada es de \(-95\) [\(-108{,}8\), \(-81{,}7\)]. Calculado sobre el recorte completo, el KID de la primera fase no permitía separar los dos modelos. Difusión 2 también conserva mejor el grupo de edad según CLIP. La ablación de la tabla~\ref{tab:ablacion} sugiere una explicación: la guía de ControlNet fija la geometría facial y, con ella, parte de la identidad. Esta hipótesis no se ha comprobado con un experimento específico.
