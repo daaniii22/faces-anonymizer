@@ -1,5 +1,5 @@
-\markboth{Estado del arte}{}
 \section{Estudio del estado del arte}
+\markboth{Estado del arte}{Estado del arte}
 \subsection{Protección de la identidad en fotografías de grupo}
 Al publicar fotografías de grupo surge a menudo el problema de ocultar la cara de menores o de personas que no desean aparecer. Recortar la foto puede dejar fuera a otros participantes, mientras que el desenfoque y el pixelado conservan el encuadre pero borran la mirada y la sonrisa. Tapar la cara con una pegatina o un emoji hace evidente la edición.
 
@@ -16,8 +16,8 @@ Lo que se tapa y las guías que se entregan deciden cuánta información puede r
 
 Los resultados de CIAGAN muestran la diferencia entre detectar un rostro y reconocerlo. En CelebA, el detector de Dlib encontró una cara en el 99,9\,\% de las imágenes editadas, pero FaceNet solo situó a la persona original en primera posición de la búsqueda en el 1\,\% de los casos~\cite{ciagan}. Esa búsqueda sobre una galería de identidades es distinta de la comparación directa entre la cara original y la generada que usamos en parte de este estudio.
 
-\markboth{Estado del arte}{}
 \subsection{Difusión latente y control de la edición local}
+\markboth{Estado del arte}{Estado del arte}
 Los modelos de difusión latente~\cite{ldm} eliminan ruido paso a paso sobre una versión comprimida de la imagen. Cambiar el ruido inicial permite obtener varias caras distintas para una misma entrada. \textit{Blended Latent Diffusion}~\cite{blend} limita la edición combinando en cada paso la región generada con el exterior de la imagen original. ControlNet~\cite{cn} añade una guía espacial para controlar la disposición de los rasgos faciales.
 
 En un modelo entrenado específicamente para \textit{inpainting}, la máscara y la imagen con el hueco forman parte de la entrada de la red, de modo que esta ve el contexto desde el primer paso. En ambos enfoques, la descripción textual deja margen para muchas formas de ojos o boca compatibles con una misma edad. La guía espacial reduce esa ambigüedad, aunque al fijar más proporciones también puede acercar el rostro al original.

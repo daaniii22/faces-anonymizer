@@ -1,5 +1,5 @@
-\markboth{Diseño experimental}{}
 \section{Metodología}
+\markboth{Diseño experimental}{Diseño experimental}
 \subsection{Sistema de edición y partición de los datos}
 La aplicación web desarrollada (FastAPI y Next.js) detecta y numera los rostros de una fotografía mediante InsightFace (\texttt{buffalo\_l}), marca por defecto a los posibles menores y permite elegir qué caras sustituir, corregir la edad o el sexo estimados y añadir rasgos opcionales. El usuario puede ejecutar Difusión 1, Difusión 2, un modo comparativo entre ambos con la misma semilla o los métodos clásicos (desenfoque, pixelado y emoji), y descargar el resultado con etiqueta visible y metadatos IPTC conforme al artículo 50 del Reglamento Europeo de IA. Para cada cara marcada, se procesa un recorte que incluye parte del entorno y se integra dentro de la máscara suavizada sin alterar las caras vecinas.
 
@@ -24,11 +24,11 @@ La aplicación web desarrollada (FastAPI y Next.js) detecta y numera los rostros
 \medskip
 En el panel central, el desenfoque permite localizar de inmediato las cuatro caras tapadas. En el derecho siguen viéndose seis rostros completos, aunque el hombre sentado a la derecha pierde la sonrisa. Este cambio de gesto deja ver por qué conviene acompañar las métricas de similitud facial con una revisión de la escena completa.
 
-\markboth{GAN condicional}{}
 \begingroup
 \linespread{1.13}\selectfont
 \setlength{\parskip}{7pt}
 \subsection{GAN condicional como modelo de referencia}
+\markboth{GAN condicional}{GAN condicional}
 La GAN actúa como modelo de referencia de una sola pasada (\textit{inpainting} autosupervisado). Se entrenó desde cero en Keras/TensorFlow con 12\,000 retratos de CelebA-HQ y se validó con otros 500, saltando las 250 caras reservadas para evaluación para evitar \textit{data leakage}. Cada recorte (\(1{,}5\times\) la caja de RetinaFace) se reescala a \(128\times128\) píxeles y se aumenta con volteo horizontal aleatorio (intercambiando los puntos izquierdos y derechos). La entrada del generador combina 9 canales: los 3 canales RGB de la foto con la cara tapada (puesta a cero), 1 canal binario con la máscara elíptica y 5 canales con mapas gaussianos centrados en ojos, nariz y comisuras de la boca.
 
 \medskip

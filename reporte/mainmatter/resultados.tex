@@ -1,5 +1,5 @@
-\markboth{Evaluación y resultados}{}
 \subsection{Evaluación y validación experimental}
+\markboth{Evaluación y resultados}{Evaluación y resultados}
 \textbf{Identidad y detección.} ArcFace~\cite{arc} representa cada rostro mediante un vector de 512 dimensiones. Una sustitución cuenta como válida si se detecta la cara generada y su similitud coseno con la original es inferior a 0,30; exigir la detección evita dar por bueno un rostro borroso o deformado. Este umbral es operativo y no está calibrado sobre pares de identidades: aunque coincide numéricamente con el margen de FaceNet, cada reconocedor tiene su propia escala.
 
 \textbf{Geometría y edad.} El error medio normalizado (NME) divide el desplazamiento medio de cinco puntos faciales entre la distancia interocular original para comparar rostros de distinto tamaño. La edad concuerda si las dos estimaciones difieren como máximo en 12 años, calculando ambas métricas sobre los casos detectados.
